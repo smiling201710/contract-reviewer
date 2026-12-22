@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      # Action được ghim theo SHA commit của tag phát hành (tag có thể bị dời, SHA thì không).
+      # actions/checkout v7.0.1 — tổ chức GitHub "actions"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # astral-sh/setup-uv v10.4.2 — Astral, đơn vị phát triển uv
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.13.13"
+          enable-cache: true
+
+      - name: Cài môi trường đúng theo uv.lock
+        run: uv sync --locked
+
+      - name: Ruff (lint)
+        run: uv run ruff check . --output-format github
+
+      - name: Ruff (định dạng)
+        run: uv run ruff format --check .
+
+      - name: Pytest (bỏ qua test cần Microsoft Word)
+        run: uv run pytest -m "not word" --cov --cov-report=term-missing
+
+  package:
+    # Đóng gói PyInstaller và tự kiểm bản .exe (mở CSDL + hợp đồng mẫu, mã thoát đúng)
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      # actions/checkout v7.0.1 — tổ chức GitHub "actions"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # astral-sh/setup-uv v10.4.2 — Astral, đơn vị phát triển uv
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.13.13"
+          enable-cache: true
+
+      - name: Build và tự kiểm
+        shell: pwsh
+        run: ./packaging/build.ps1

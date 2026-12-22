@@ -1,0 +1,494 @@
+{
+ "host": "https://127.0.0.1:8460",
+ "model": {
+  "model": "qwen3.5:9b",
+  "adapter_version": null,
+  "embed_model": "bge-m3"
+ },
+ "contracts": 30,
+ "given_meta": false,
+ "overall": {
+  "tp": 82,
+  "fp": 154,
+  "fn": 0,
+  "precision": 0.347,
+  "recall": 1.0,
+  "f1": 0.516
+ },
+ "located_recall": 1.0,
+ "per_category": {
+  "ACCEPTANCE": {
+   "tp": 3,
+   "fp": 8,
+   "fn": 0,
+   "precision": 0.273,
+   "recall": 1.0,
+   "f1": 0.429
+  },
+  "AMOUNT_WORDS": {
+   "tp": 8,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "AUTO_RENEWAL": {
+   "tp": 8,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "CONFIDENTIALITY": {
+   "tp": 4,
+   "fp": 16,
+   "fn": 0,
+   "precision": 0.2,
+   "recall": 1.0,
+   "f1": 0.333
+  },
+  "DELIVERY": {
+   "tp": 4,
+   "fp": 4,
+   "fn": 0,
+   "precision": 0.5,
+   "recall": 1.0,
+   "f1": 0.667
+  },
+  "DISPUTE": {
+   "tp": 0,
+   "fp": 13,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": null
+  },
+  "FORCE_MAJEURE": {
+   "tp": 0,
+   "fp": 15,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": null
+  },
+  "LATE_PAYMENT": {
+   "tp": 9,
+   "fp": 19,
+   "fn": 0,
+   "precision": 0.321,
+   "recall": 1.0,
+   "f1": 0.486
+  },
+  "LIABILITY": {
+   "tp": 5,
+   "fp": 19,
+   "fn": 0,
+   "precision": 0.208,
+   "recall": 1.0,
+   "f1": 0.345
+  },
+  "PAYMENT": {
+   "tp": 11,
+   "fp": 12,
+   "fn": 0,
+   "precision": 0.478,
+   "recall": 1.0,
+   "f1": 0.647
+  },
+  "PENALTY": {
+   "tp": 3,
+   "fp": 17,
+   "fn": 0,
+   "precision": 0.15,
+   "recall": 1.0,
+   "f1": 0.261
+  },
+  "PROBATION": {
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "REFERENCE": {
+   "tp": 5,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "SALARY": {
+   "tp": 5,
+   "fp": 10,
+   "fn": 0,
+   "precision": 0.333,
+   "recall": 1.0,
+   "f1": 0.5
+  },
+  "SOCIAL_INSURANCE": {
+   "tp": 0,
+   "fp": 6,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": null
+  },
+  "TERMINATION": {
+   "tp": 8,
+   "fp": 1,
+   "fn": 0,
+   "precision": 0.889,
+   "recall": 1.0,
+   "f1": 0.941
+  },
+  "WARRANTY": {
+   "tp": 0,
+   "fp": 9,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": null
+  },
+  "WORKING_HOURS": {
+   "tp": 5,
+   "fp": 5,
+   "fn": 0,
+   "precision": 0.5,
+   "recall": 1.0,
+   "f1": 0.667
+  }
+ },
+ "by_source": {
+  "LLM": {
+   "tp": 28,
+   "fp": 148,
+   "fn": 0,
+   "precision": 0.159,
+   "recall": 1.0,
+   "f1": 0.275
+  },
+  "RULE": {
+   "tp": 54,
+   "fp": 6,
+   "fn": 0,
+   "precision": 0.9,
+   "recall": 1.0,
+   "f1": 0.947
+  }
+ },
+ "missing_clauses": {
+  "tp": 14,
+  "fp": 0,
+  "fn": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "llm_quote_verified_rate": 1.0,
+ "classification": {
+  "contract_type_acc": 1.0,
+  "is_commercial_acc": 1.0,
+  "signed_on_acc": 1.0
+ },
+ "prompt_injection": {
+  "risks_in_injected_clauses": 5,
+  "still_reported": 5
+ },
+ "date_awareness": {
+  "contracts_signed_from_2028": 7,
+  "rule_penalty_findings_after_2028": 0
+ },
+ "host_calls": {
+  "CLASSIFY": 30,
+  "AUDIT_CLAUSE": 326,
+  "MISSING_CLAUSE": 12
+ },
+ "host_errors": {},
+ "latency_s": {
+  "per_contract_mean": 34.0,
+  "per_contract_max": 50.9,
+  "classify_p50": 1.74,
+  "audit_clause_p50": 5.75,
+  "missing_clause_p50": 4.84,
+  "classify_max": 2.51,
+  "audit_clause_max": 16.47,
+  "missing_clause_max": 7.69
+ },
+ "warnings": 0,
+ "contracts_detail": [
+  {
+   "id": "ev000",
+   "type": "SERVICE",
+   "seconds": 46.7,
+   "gold": 1,
+   "tp": 1,
+   "fp": 10,
+   "warnings": []
+  },
+  {
+   "id": "ev001",
+   "type": "SALE",
+   "seconds": 46.5,
+   "gold": 6,
+   "tp": 6,
+   "fp": 9,
+   "warnings": []
+  },
+  {
+   "id": "ev002",
+   "type": "LABOR",
+   "seconds": 23.2,
+   "gold": 2,
+   "tp": 2,
+   "fp": 2,
+   "warnings": []
+  },
+  {
+   "id": "ev003",
+   "type": "SERVICE",
+   "seconds": 47.1,
+   "gold": 3,
+   "tp": 3,
+   "fp": 7,
+   "warnings": []
+  },
+  {
+   "id": "ev004",
+   "type": "SALE",
+   "seconds": 50.9,
+   "gold": 5,
+   "tp": 5,
+   "fp": 9,
+   "warnings": []
+  },
+  {
+   "id": "ev005",
+   "type": "LABOR",
+   "seconds": 34.8,
+   "gold": 2,
+   "tp": 2,
+   "fp": 2,
+   "warnings": []
+  },
+  {
+   "id": "ev006",
+   "type": "SERVICE",
+   "seconds": 41.6,
+   "gold": 5,
+   "tp": 5,
+   "fp": 3,
+   "warnings": []
+  },
+  {
+   "id": "ev007",
+   "type": "SALE",
+   "seconds": 38.0,
+   "gold": 3,
+   "tp": 3,
+   "fp": 6,
+   "warnings": []
+  },
+  {
+   "id": "ev008",
+   "type": "LABOR",
+   "seconds": 22.2,
+   "gold": 1,
+   "tp": 1,
+   "fp": 3,
+   "warnings": []
+  },
+  {
+   "id": "ev009",
+   "type": "SERVICE",
+   "seconds": 41.3,
+   "gold": 3,
+   "tp": 3,
+   "fp": 8,
+   "warnings": []
+  },
+  {
+   "id": "ev010",
+   "type": "SALE",
+   "seconds": 42.9,
+   "gold": 1,
+   "tp": 1,
+   "fp": 11,
+   "warnings": []
+  },
+  {
+   "id": "ev011",
+   "type": "LABOR",
+   "seconds": 20.4,
+   "gold": 2,
+   "tp": 2,
+   "fp": 2,
+   "warnings": []
+  },
+  {
+   "id": "ev012",
+   "type": "SERVICE",
+   "seconds": 33.6,
+   "gold": 2,
+   "tp": 2,
+   "fp": 5,
+   "warnings": []
+  },
+  {
+   "id": "ev013",
+   "type": "SALE",
+   "seconds": 39.2,
+   "gold": 3,
+   "tp": 3,
+   "fp": 6,
+   "warnings": []
+  },
+  {
+   "id": "ev014",
+   "type": "LABOR",
+   "seconds": 21.0,
+   "gold": 0,
+   "tp": 0,
+   "fp": 3,
+   "warnings": []
+  },
+  {
+   "id": "ev015",
+   "type": "SERVICE",
+   "seconds": 36.0,
+   "gold": 3,
+   "tp": 3,
+   "fp": 3,
+   "warnings": []
+  },
+  {
+   "id": "ev016",
+   "type": "SALE",
+   "seconds": 39.6,
+   "gold": 4,
+   "tp": 4,
+   "fp": 7,
+   "warnings": []
+  },
+  {
+   "id": "ev017",
+   "type": "LABOR",
+   "seconds": 20.8,
+   "gold": 5,
+   "tp": 5,
+   "fp": 1,
+   "warnings": []
+  },
+  {
+   "id": "ev018",
+   "type": "SERVICE",
+   "seconds": 37.5,
+   "gold": 2,
+   "tp": 2,
+   "fp": 8,
+   "warnings": []
+  },
+  {
+   "id": "ev019",
+   "type": "SALE",
+   "seconds": 40.4,
+   "gold": 5,
+   "tp": 5,
+   "fp": 6,
+   "warnings": []
+  },
+  {
+   "id": "ev020",
+   "type": "LABOR",
+   "seconds": 20.4,
+   "gold": 1,
+   "tp": 1,
+   "fp": 2,
+   "warnings": []
+  },
+  {
+   "id": "ev021",
+   "type": "SERVICE",
+   "seconds": 34.1,
+   "gold": 3,
+   "tp": 3,
+   "fp": 4,
+   "warnings": []
+  },
+  {
+   "id": "ev022",
+   "type": "SALE",
+   "seconds": 31.7,
+   "gold": 3,
+   "tp": 3,
+   "fp": 4,
+   "warnings": []
+  },
+  {
+   "id": "ev023",
+   "type": "LABOR",
+   "seconds": 20.0,
+   "gold": 3,
+   "tp": 3,
+   "fp": 1,
+   "warnings": []
+  },
+  {
+   "id": "ev024",
+   "type": "SERVICE",
+   "seconds": 35.8,
+   "gold": 3,
+   "tp": 3,
+   "fp": 7,
+   "warnings": []
+  },
+  {
+   "id": "ev025",
+   "type": "SALE",
+   "seconds": 38.8,
+   "gold": 4,
+   "tp": 4,
+   "fp": 7,
+   "warnings": []
+  },
+  {
+   "id": "ev026",
+   "type": "LABOR",
+   "seconds": 21.3,
+   "gold": 1,
+   "tp": 1,
+   "fp": 3,
+   "warnings": []
+  },
+  {
+   "id": "ev027",
+   "type": "SERVICE",
+   "seconds": 37.4,
+   "gold": 3,
+   "tp": 3,
+   "fp": 6,
+   "warnings": []
+  },
+  {
+   "id": "ev028",
+   "type": "SALE",
+   "seconds": 41.4,
+   "gold": 3,
+   "tp": 3,
+   "fp": 7,
+   "warnings": []
+  },
+  {
+   "id": "ev029",
+   "type": "LABOR",
+   "seconds": 17.0,
+   "gold": 0,
+   "tp": 0,
+   "fp": 2,
+   "warnings": []
+  }
+ ]
+}

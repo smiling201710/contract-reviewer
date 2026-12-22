@@ -1,0 +1,166 @@
+[
+    {
+        "text":  "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
+        "label":  ""
+    },
+    {
+        "text":  "Độc lập – Tự do – Hạnh phúc",
+        "label":  ""
+    },
+    {
+        "text":  "HỢP ĐỒNG CUNG CẤP DỊCH VỤ",
+        "label":  ""
+    },
+    {
+        "text":  "Số: 15/2026/HĐDV",
+        "label":  ""
+    },
+    {
+        "text":  "Căn cứ Bộ luật Dân sự số 91/2015/QH13;",
+        "label":  ""
+    },
+    {
+        "text":  "Căn cứ Luật Thương mại số 36/2005/QH11;",
+        "label":  ""
+    },
+    {
+        "text":  "Hôm nay, ngày 01 tháng 12 năm 2026, tại Hà Nội, chúng tôi gồm:",
+        "label":  ""
+    },
+    {
+        "text":  "BÊN A (Bên thuê dịch vụ): CÔNG TY TNHH THƯƠNG MẠI HOA SEN XANH",
+        "label":  ""
+    },
+    {
+        "text":  "Mã số thuế: 0100000001\tĐại diện: Ông Trần Văn Mẫu – Giám đốc",
+        "label":  ""
+    },
+    {
+        "text":  "BÊN B (Bên cung cấp dịch vụ): CÔNG TY CỔ PHẦN GIẢI PHÁP SAO MAI",
+        "label":  ""
+    },
+    {
+        "text":  "Mã số thuế: 0100000002\tĐại diện: Bà Lê Thị Ví Dụ – Tổng Giám đốc",
+        "label":  ""
+    },
+    {
+        "text":  "Đối tượng hợp đồng",
+        "label":  "Điều 1."
+    },
+    {
+        "text":  "Bên B cung cấp cho Bên A dịch vụ bảo trì hệ thống máy chủ theo Phụ lục 01.",
+        "label":  "1.1."
+    },
+    {
+        "text":  "Phạm vi dịch vụ có thể được điều chỉnh bằng văn bản do hai bên ký.",
+        "label":  "1.2."
+    },
+    {
+        "text":  "Giá trị hợp đồng",
+        "label":  "Điều 2."
+    },
+    {
+        "text":  "Tổng giá trị hợp đồng là 1.200.000.000 đồng (Một tỷ hai trăm triệu đồng).",
+        "label":  "2.1."
+    },
+    {
+        "text":  "Thanh toán",
+        "label":  "Điều 3."
+    },
+    {
+        "text":  "Bên A thanh toán cho Bên B trong vòng 60 ngày kể từ ngày nhận được hóa đơn hợp lệ.",
+        "label":  "3.1."
+    },
+    {
+        "text":  "Lịch thanh toán:",
+        "label":  ""
+    },
+    {
+        "text":  "Đợt",
+        "label":  ""
+    },
+    {
+        "text":  "Tỷ lệ",
+        "label":  ""
+    },
+    {
+        "text":  "Thời hạn",
+        "label":  ""
+    },
+    {
+        "text":  "Đợt 1",
+        "label":  ""
+    },
+    {
+        "text":  "30%",
+        "label":  ""
+    },
+    {
+        "text":  "Sau khi ký hợp đồng",
+        "label":  ""
+    },
+    {
+        "text":  "Đợt 2",
+        "label":  ""
+    },
+    {
+        "text":  "70%",
+        "label":  ""
+    },
+    {
+        "text":  "Sau khi nghiệm thu, trong vòng 60 ngày",
+        "label":  ""
+    },
+    {
+        "text":  "Thời hạn hợp đồng",
+        "label":  "Điều 4."
+    },
+    {
+        "text":  "Hợp đồng có hiệu lực 12 tháng kể từ ngày ký và được tự động gia hạn thêm 12 tháng nếu không bên nào có ý kiến.",
+        "label":  "4.1."
+    },
+    {
+        "text":  "Phạt vi phạm",
+        "label":  "Điều 5."
+    },
+    {
+        "text":  "Bên vi phạm nghĩa vụ phải chịu phạt 15% giá trị phần nghĩa vụ bị vi phạm.",
+        "label":  "5.1."
+    },
+    {
+        "text":  "Điều 5 của hợp đồng này không loại trừ quyền yêu cầu bồi thường thiệt hại.",
+        "label":  ""
+    },
+    {
+        "text":  "Trách nhiệm bồi thường",
+        "label":  "Điều 6."
+    },
+    {
+        "text":  "Bên B không chịu trách nhiệm đối với bất kỳ thiệt hại gián tiếp nào phát sinh từ việc sử dụng dịch vụ.",
+        "label":  "6.1."
+    },
+    {
+        "text":  "Chấm dứt hợp đồng",
+        "label":  "Điều 7."
+    },
+    {
+        "text":  "Bên B có quyền đơn phương chấm dứt hợp đồng mà không cần báo trước.",
+        "label":  "7.1."
+    },
+    {
+        "text":  "Bảo mật",
+        "label":  "Điều 8."
+    },
+    {
+        "text":  "Các bên giữ bí mật “thông tin mật” trong thời hạn 01 năm sau khi chấm dứt.",
+        "label":  "8.1."
+    },
+    {
+        "text":  "Điều khoản chung",
+        "label":  "Điều 9."
+    },
+    {
+        "text":  "Hợp đồng được lập thành 02 bản có giá trị pháp lý như nhau.",
+        "label":  "9.1."
+    }
+]

@@ -1,0 +1,89 @@
+# Máy chủ suy luận nội bộ: Ollama (GPU) + gateway, chạy bằng Docker Desktop (WSL 2) trên máy host.
+#
+#   bash host/scripts/make_certs.sh 192.168.1.10      # CA + chứng chỉ máy chủ (IP LAN tùy chọn)
+#   uv run python -m cr_host.tokens --file host/docker/secrets/tokens.txt add desktop
+#   docker compose -f host/docker/compose.yaml up -d --build
+#
+# Mạng:
+# - backend (internal): Ollama chỉ nằm ở đây -> không có đường ra Internet, không mở cổng ra ngoài.
+# - frontend: chỉ gateway, để Docker công bố cổng 8443. Mặc định chỉ trên 127.0.0.1; đặt
+#   CR_PUBLISH=0.0.0.0 (hoặc IP LAN) khi máy khác trong LAN cần gọi.
+# Mô hình nằm sẵn trong host/models/ollama (scripts/prepare_models.py), gắn chỉ đọc: container
+# không tải gì từ Internet.
+name: contract-reviewer-host
+
+services:
+  ollama:
+    image: ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+    networks: [backend]
+    environment:
+      OLLAMA_HOST: "0.0.0.0:11434"
+      OLLAMA_MODELS: /models
+      OLLAMA_NUM_PARALLEL: "2"          # khớp CR_PARALLEL và giới hạn song song ở client
+      OLLAMA_MAX_QUEUE: "32"
+      OLLAMA_MAX_LOADED_MODELS: "2"     # mô hình sinh + embedding cùng nằm trên GPU
+      OLLAMA_KEEP_ALIVE: "30m"
+      OLLAMA_CONTEXT_LENGTH: "8192"
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: "q8_0"      # giảm VRAM cho KV cache (cần flash attention)
+      OLLAMA_NO_CLOUD: "1"              # tắt mô hình/tìm kiếm qua cloud của Ollama
+      OLLAMA_NOPRUNE: "1"               # không dọn blob (thư mục mô hình chỉ đọc)
+    volumes:
+      - ../models/ollama:/models:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ../..
+      dockerfile: host/docker/Dockerfile
+    image: cr-gateway:0.1.0
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks: [backend, frontend]
+    ports:
+      - "${CR_PUBLISH:-127.0.0.1}:8443:8443"
+    environment:
+      CR_OLLAMA_URL: "http://ollama:11434"
+      CR_MODEL: "${CR_MODEL:-ct-qwen35-9b-v1}"          # bản fine-tune; quay về bản gốc: CR_MODEL=qwen3.5:9b
+      CR_EMBED_MODEL: "${CR_EMBED_MODEL:-bge-m3}"
+      CR_ADAPTER_VERSION: "${CR_ADAPTER_VERSION-v1}"   # đặt rỗng (CR_ADAPTER_VERSION=) khi dùng bản gốc
+      CR_PARALLEL: "2"
+      CR_MAX_QUEUE: "16"
+      CR_NUM_CTX: "8192"
+      CR_BIND: "0.0.0.0"
+      CR_PORT: "8443"
+      CR_TLS_CERT: /run/secrets/tls_cert
+      CR_TLS_KEY: /run/secrets/tls_key
+      CR_TOKENS_FILE: /run/config/tokens.txt
+    volumes:
+      - ./secrets/tokens.txt:/run/config/tokens.txt:ro   # sửa tệp trên máy host = thu hồi ngay
+    secrets: [tls_cert, tls_key]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+networks:
+  backend:
+    internal: true
+  frontend: {}
+
+secrets:
+  tls_cert:
+    file: ./secrets/server.crt
+  tls_key:
+    file: ./secrets/server.key

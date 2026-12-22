@@ -1,0 +1,428 @@
+{
+ "format": "contract-reviewer/law-articles@2",
+ "note": "Nguyên văn trích từ Cơ sở dữ liệu quốc gia về văn bản pháp luật (Bộ Tư pháp), sinh bằng tools/build_law_articles.py. Tình trạng sửa đổi, bãi bỏ ghi trong từng điều được đối chiếu với văn bản sửa đổi chính thức ngày 22/12/2026. Đây là dữ liệu tham khảo cho rà soát, không thay thế tư vấn pháp lý.",
+ "articles": [
+  {
+   "code": "LTM2005-300",
+   "law_name": "Luật Thương mại 2005",
+   "article_no": "300",
+   "title": "Phạt vi phạm",
+   "text": "Phạt vi phạm là việc bên bị vi phạm yêu cầu bên vi phạm trả một khoản tiền phạt do vi phạm hợp đồng nếu trong hợp đồng có thoả thuận, trừ các trường hợp miễn trách nhiệm quy định tại Điều 294 của Luật này.",
+   "effective_from": "2006-01-01",
+   "effective_to": "2027-12-31",
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "SERVICE",
+    "SALE",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/26117",
+   "checked_on": "2026-12-22",
+   "note": "Chương VII Luật Thương mại (chế tài và giải quyết tranh chấp, gồm điều này) bị bãi bỏ theo khoản 11 Điều 1 Luật số 27/2026/QH16, có hiệu lực từ 01/01/2028 (khoản 2 Điều 5). Hợp đồng mua bán hàng hóa, cung ứng dịch vụ giao kết từ 01/01/2028 thực hiện theo Bộ luật Dân sự 2015; hợp đồng giao kết trước ngày đó áp dụng pháp luật tại thời điểm giao kết, trừ trường hợp có thỏa thuận khác (khoản 1 Điều 6 Luật số 27/2026/QH16)."
+  },
+  {
+   "code": "LTM2005-301",
+   "law_name": "Luật Thương mại 2005",
+   "article_no": "301",
+   "title": "Mức phạt vi phạm",
+   "text": "Mức phạt đối với vi phạm nghĩa vụ hợp đồng hoặc tổng mức phạt đối với nhiều vi phạm do các bên thỏa thuận trong hợp đồng, nhưng không quá 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm, trừ trường hợp quy định tại Điều 266 của Luật này.",
+   "effective_from": "2006-01-01",
+   "effective_to": "2027-12-31",
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "SERVICE",
+    "SALE",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/26117",
+   "checked_on": "2026-12-22",
+   "note": "Chương VII Luật Thương mại (chế tài và giải quyết tranh chấp, gồm điều này) bị bãi bỏ theo khoản 11 Điều 1 Luật số 27/2026/QH16, có hiệu lực từ 01/01/2028 (khoản 2 Điều 5). Hợp đồng mua bán hàng hóa, cung ứng dịch vụ giao kết từ 01/01/2028 thực hiện theo Bộ luật Dân sự 2015; hợp đồng giao kết trước ngày đó áp dụng pháp luật tại thời điểm giao kết, trừ trường hợp có thỏa thuận khác (khoản 1 Điều 6 Luật số 27/2026/QH16)."
+  },
+  {
+   "code": "LTM2005-302",
+   "law_name": "Luật Thương mại 2005",
+   "article_no": "302",
+   "title": "Bồi thường thiệt hại",
+   "text": "1. Bồi thường thiệt hại là việc bên vi phạm bồi thường những tổn thất do hành vi vi phạm hợp đồng gây ra cho bên bị vi phạm.\n2. Giá trị bồi thường thiệt hại bao gồm giá trị tổn thất thực tế, trực tiếp mà bên bị vi phạm phải chịu do bên vi phạm gây ra và khoản lợi trực tiếp mà bên bị vi phạm đáng lẽ được hưởng nếu không có hành vi vi phạm.",
+   "effective_from": "2006-01-01",
+   "effective_to": "2027-12-31",
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "SERVICE",
+    "SALE",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/26117",
+   "checked_on": "2026-12-22",
+   "note": "Chương VII Luật Thương mại (chế tài và giải quyết tranh chấp, gồm điều này) bị bãi bỏ theo khoản 11 Điều 1 Luật số 27/2026/QH16, có hiệu lực từ 01/01/2028 (khoản 2 Điều 5). Hợp đồng mua bán hàng hóa, cung ứng dịch vụ giao kết từ 01/01/2028 thực hiện theo Bộ luật Dân sự 2015; hợp đồng giao kết trước ngày đó áp dụng pháp luật tại thời điểm giao kết, trừ trường hợp có thỏa thuận khác (khoản 1 Điều 6 Luật số 27/2026/QH16)."
+  },
+  {
+   "code": "LTM2005-306",
+   "law_name": "Luật Thương mại 2005",
+   "article_no": "306",
+   "title": "Quyền yêu cầu tiền lãi do chậm thanh toán",
+   "text": "Trường hợp bên vi phạm hợp đồng chậm thanh toán tiền hàng hay chậm thanh toán thù lao dịch vụ và các chi phí hợp lý khác thì bên bị vi phạm hợp đồng có quyền yêu cầu trả tiền lãi trên số tiền chậm trả đó theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán tương ứng với thời gian chậm trả, trừ trường hợp có thoả thuận khác hoặc pháp luật có quy định khác.",
+   "effective_from": "2006-01-01",
+   "effective_to": "2027-12-31",
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "SERVICE",
+    "SALE",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/26117",
+   "checked_on": "2026-12-22",
+   "note": "Chương VII Luật Thương mại (chế tài và giải quyết tranh chấp, gồm điều này) bị bãi bỏ theo khoản 11 Điều 1 Luật số 27/2026/QH16, có hiệu lực từ 01/01/2028 (khoản 2 Điều 5). Hợp đồng mua bán hàng hóa, cung ứng dịch vụ giao kết từ 01/01/2028 thực hiện theo Bộ luật Dân sự 2015; hợp đồng giao kết trước ngày đó áp dụng pháp luật tại thời điểm giao kết, trừ trường hợp có thỏa thuận khác (khoản 1 Điều 6 Luật số 27/2026/QH16)."
+  },
+  {
+   "code": "LTM2005-294",
+   "law_name": "Luật Thương mại 2005",
+   "article_no": "294",
+   "title": "Các trường hợp miễn trách nhiệm đối với hành vi vi phạm",
+   "text": "1. Bên vi phạm hợp đồng được miễn trách nhiệm trong các trường hợp sau đây:\na) Xảy ra trường hợp miễn trách nhiệm mà các bên đã thoả thuận;\nb) Xảy ra sự kiện bất khả kháng;\nc) Hành vi vi phạm của một bên hoàn toàn do lỗi của bên kia;\nd) Hành vi vi phạm của một bên do thực hiện quyết định của cơ quan quản lý nhà nước có thẩm quyền mà các bên không thể biết được vào thời điểm giao kết hợp đồng.\n2. Bên vi phạm hợp đồng có nghĩa vụ chứng minh các trường hợp miễn trách nhiệm.",
+   "effective_from": "2006-01-01",
+   "effective_to": "2027-12-31",
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "SERVICE",
+    "SALE",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/26117",
+   "checked_on": "2026-12-22",
+   "note": "Chương VII Luật Thương mại (chế tài và giải quyết tranh chấp, gồm điều này) bị bãi bỏ theo khoản 11 Điều 1 Luật số 27/2026/QH16, có hiệu lực từ 01/01/2028 (khoản 2 Điều 5). Hợp đồng mua bán hàng hóa, cung ứng dịch vụ giao kết từ 01/01/2028 thực hiện theo Bộ luật Dân sự 2015; hợp đồng giao kết trước ngày đó áp dụng pháp luật tại thời điểm giao kết, trừ trường hợp có thỏa thuận khác (khoản 1 Điều 6 Luật số 27/2026/QH16)."
+  },
+  {
+   "code": "BLDS2015-156",
+   "law_name": "Bộ luật Dân sự 2015",
+   "article_no": "156",
+   "title": "Thời gian không tính vào thời hiệu khởi kiện vụ án dân sự, thời hiệu yêu cầu giải quyết việc dân sự",
+   "text": "Thời gian không tính vào thời hiệu khởi kiện vụ án dân sự, thời hiệu yêu cầu giải quyết việc dân sự là khoảng thời gian xảy ra một trong các sự kiện sau đây:\n1. Sự kiện bất khả kháng hoặc trở ngại khách quan làm cho chủ thể có quyền khởi kiện, quyền yêu cầu không thể khởi kiện, yêu cầu trong phạm vi thời hiệu.\nSự kiện bất khả kháng là sự kiện xảy ra một cách khách quan không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép.\nTrở ngại khách quan là những trở ngại do hoàn cảnh khách quan tác động làm cho người có quyền, nghĩa vụ dân sự không thể biết về việc quyền, lợi ích hợp pháp của mình bị xâm phạm hoặc không thể thực hiện được quyền, nghĩa vụ dân sự của mình;\n2. Chưa có người đại diện trong trường hợp người có quyền khởi kiện, người có quyền yêu cầu là người chưa thành niên, mất năng lực hành vi dân sự, có khó khăn trong nhận thức, làm chủ hành vi hoặc bị hạn chế năng lực hành vi dân sự;\n3. Người chưa thành niên, người mất năng lực hành vi dân sự, người có khó khăn trong nhận thức, làm chủ hành vi, người bị hạn chế năng lực hành vi dân sự chưa có người đại diện khác thay thế trong trường hợp sau đây:\na) Người đại diện chết nếu là cá nhân, chấm dứt tồn tại nếu là pháp nhân;\nb) Người đại diện vì lý do chính đáng mà không thể tiếp tục đại diện được.",
+   "effective_from": "2017-01-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [],
+   "source_url": "https://phapluat.gov.vn/legal-documents/95942",
+   "checked_on": "2026-12-22",
+   "note": "Khoản 1 định nghĩa sự kiện bất khả kháng và trở ngại khách quan."
+  },
+  {
+   "code": "BLDS2015-357",
+   "law_name": "Bộ luật Dân sự 2015",
+   "article_no": "357",
+   "title": "Trách nhiệm do chậm thực hiện nghĩa vụ trả tiền",
+   "text": "1. Trường hợp bên có nghĩa vụ chậm trả tiền thì bên đó phải trả lãi đối với số tiền chậm trả tương ứng với thời gian chậm trả.\n2. Lãi suất phát sinh do chậm trả tiền được xác định theo thỏa thuận của các bên nhưng không được vượt quá mức lãi suất được quy định tại khoản 1 Điều 468 của Bộ luật này; nếu không có thỏa thuận thì thực hiện theo quy định tại khoản 2 Điều 468 của Bộ luật này.",
+   "effective_from": "2017-01-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [],
+   "source_url": "https://phapluat.gov.vn/legal-documents/95942",
+   "checked_on": "2026-12-22",
+   "note": null
+  },
+  {
+   "code": "BLDS2015-387",
+   "law_name": "Bộ luật Dân sự 2015",
+   "article_no": "387",
+   "title": "Thông tin trong giao kết hợp đồng",
+   "text": "1. Trường hợp một bên có thông tin ảnh hưởng đến việc chấp nhận giao kết hợp đồng của bên kia thì phải thông báo cho bên kia biết.\n2. Trường hợp một bên nhận được thông tin bí mật của bên kia trong quá trình giao kết hợp đồng thì có trách nhiệm bảo mật thông tin và không được sử dụng thông tin đó cho mục đích riêng của mình hoặc cho mục đích trái pháp luật khác.\n3. Bên vi phạm quy định tại khoản 1, khoản 2 Điều này mà gây thiệt hại thì phải bồi thường.",
+   "effective_from": "2017-01-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "NDA",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/95942",
+   "checked_on": "2026-12-22",
+   "note": null
+  },
+  {
+   "code": "BLDS2015-418",
+   "law_name": "Bộ luật Dân sự 2015",
+   "article_no": "418",
+   "title": "Thoả thuận phạt vi phạm",
+   "text": "1. Phạt vi phạm là sự thoả thuận giữa các bên trong hợp đồng, theo đó bên vi phạm nghĩa vụ phải nộp một khoản tiền cho bên bị vi phạm.\n2. Mức phạt vi phạm do các bên thoả thuận, trừ trường hợp luật liên quan có quy định khác.\n3. Các bên có thể thoả thuận về việc bên vi phạm nghĩa vụ chỉ phải chịu phạt vi phạm mà không phải bồi thường thiệt hại hoặc vừa phải chịu phạt vi phạm và vừa phải bồi thường thiệt hại.\nTrường hợp các bên có thoả thuận về phạt vi phạm nhưng không thỏa thuận về việc vừa phải chịu phạt vi phạm và vừa phải bồi thường thiệt hại thì bên vi phạm nghĩa vụ chỉ phải chịu phạt vi phạm.",
+   "effective_from": "2017-01-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [],
+   "source_url": "https://phapluat.gov.vn/legal-documents/95942",
+   "checked_on": "2026-12-22",
+   "note": null
+  },
+  {
+   "code": "BLDS2015-428",
+   "law_name": "Bộ luật Dân sự 2015",
+   "article_no": "428",
+   "title": "Đơn phương chấm dứt thực hiện hợp đồng",
+   "text": "1. Một bên có quyền đơn phương chấm dứt thực hiện hợp đồng và không phải bồi thường thiệt hại khi bên kia vi phạm nghiêm trọng nghĩa vụ trong hợp đồng hoặc các bên có thỏa thuận hoặc pháp luật có quy định.\n2. Bên đơn phương chấm dứt thực hiện hợp đồng phải thông báo ngay cho bên kia biết về việc chấm dứt hợp đồng, nếu không thông báo mà gây thiệt hại thì phải bồi thường.\n3. Khi hợp đồng bị đơn phương chấm dứt thực hiện thì hợp đồng chấm dứt kể từ thời điểm bên kia nhận được thông báo chấm dứt. Các bên không phải tiếp tục thực hiện nghĩa vụ, trừ thỏa thuận về phạt vi phạm, bồi thường thiệt hại và thỏa thuận về giải quyết tranh chấp. Bên đã thực hiện nghĩa vụ có quyền yêu cầu bên kia thanh toán phần nghĩa vụ đã thực hiện.\n4. Bên bị thiệt hại do hành vi không thực hiện đúng nghĩa vụ trong hợp đồng của bên kia được bồi thường.\n5. Trường hợp việc đơn phương chấm dứt thực hiện hợp đồng không có căn cứ quy định tại khoản 1 Điều này thì bên đơn phương chấm dứt thực hiện hợp đồng được xác định là bên vi phạm nghĩa vụ và phải thực hiện trách nhiệm dân sự theo quy định của Bộ luật này, luật khác có liên quan do không thực hiện đúng nghĩa vụ trong hợp đồng.",
+   "effective_from": "2017-01-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [],
+   "source_url": "https://phapluat.gov.vn/legal-documents/95942",
+   "checked_on": "2026-12-22",
+   "note": null
+  },
+  {
+   "code": "BLDS2015-468",
+   "law_name": "Bộ luật Dân sự 2015",
+   "article_no": "468",
+   "title": "Lãi suất",
+   "text": "1. Lãi suất vay do các bên thỏa thuận.\nTrường hợp các bên có thỏa thuận về lãi suất thì lãi suất theo thỏa thuận không được vượt quá 20%/năm của khoản tiền vay, trừ trường hợp luật khác có liên quan quy định khác. Căn cứ tình hình thực tế và theo đề xuất của Chính phủ, Ủy ban thường vụ Quốc hội quyết định điều chỉnh mức lãi suất nói trên và báo cáo Quốc hội tại kỳ họp gần nhất.\nTrường hợp lãi suất theo thỏa thuận vượt quá lãi suất giới hạn được quy định tại khoản này thì mức lãi suất vượt quá không có hiệu lực.\n2. Trường hợp các bên có thoả thuận về việc trả lãi, nhưng không xác định rõ lãi suất và có tranh chấp về lãi suất thì lãi suất được xác định bằng 50% mức lãi suất giới hạn quy định tại khoản 1 Điều này tại thời điểm trả nợ.",
+   "effective_from": "2017-01-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [],
+   "source_url": "https://phapluat.gov.vn/legal-documents/95942",
+   "checked_on": "2026-12-22",
+   "note": null
+  },
+  {
+   "code": "BLLD2019-21",
+   "law_name": "Bộ luật Lao động 2019",
+   "article_no": "21",
+   "title": "Nội dung hợp đồng lao động",
+   "text": "1. Hợp đồng lao động phải có những nội dung chủ yếu sau đây:\na) Tên, địa chỉ của người sử dụng lao động và họ tên, chức danh của người giao kết hợp đồng lao động bên phía người sử dụng lao động;\nb) Họ tên, ngày tháng năm sinh, giới tính, nơi cư trú, số thẻ Căn cước công dân, Chứng minh nhân dân hoặc hộ chiếu của người giao kết hợp đồng lao động bên phía người lao động;\nc) Công việc và địa điểm làm việc;\nd) Thời hạn của hợp đồng lao động;\nđ) Mức lương theo công việc hoặc chức danh, hình thức trả lương, thời hạn trả lương, phụ cấp lương và các khoản bổ sung khác;\ne) Chế độ nâng bậc, nâng lương;\ng) Thời giờ làm việc, thời giờ nghỉ ngơi;\nh) Trang bị bảo hộ lao động cho người lao động;\ni) Bảo hiểm xã hội, bảo hiểm y tế và bảo hiểm thất nghiệp;\nk) Đào tạo, bồi dưỡng, nâng cao trình độ, kỹ năng nghề.\n2. Khi người lao động làm việc có liên quan trực tiếp đến bí mật kinh doanh, bí mật công nghệ theo quy định của pháp luật thì người sử dụng lao động có quyền thỏa thuận bằng văn bản với người lao động về nội dung, thời hạn bảo vệ bí mật kinh doanh, bảo vệ bí mật công nghệ, quyền lợi và việc bồi thường trong trường hợp vi phạm.\n3. Đối với người lao động làm việc trong lĩnh vực nông nghiệp, lâm nghiệp, ngư nghiệp, diêm nghiệp thì tùy theo loại công việc mà hai bên có thể giảm một số nội dung chủ yếu của hợp đồng lao động và thỏa thuận bổ sung nội dung về phương thức giải quyết trong trường hợp thực hiện hợp đồng chịu ảnh hưởng của thiên tai, hỏa hoạn, thời tiết.\n4. Chính phủ quy định nội dung của hợp đồng lao động đối với người lao động được thuê làm giám đốc trong doanh nghiệp có vốn nhà nước.\n5. Bộ trưởng Bộ Lao động - Thương binh và Xã hội quy định chi tiết các khoản 1, 2 và 3 Điều này.",
+   "effective_from": "2021-01-01",
+   "effective_to": null,
+   "amended_from": "2027-03-01",
+   "status": "IN_FORCE",
+   "contract_types": [
+    "LABOR"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/139264",
+   "checked_on": "2026-12-22",
+   "note": "Luật số 52/2026/QH16 (hiệu lực 01/03/2027) thay cụm từ “Bộ Lao động - Thương binh và Xã hội” bằng “Bộ Nội vụ” tại khoản 5 (điểm a khoản 16 Điều 1); các khoản 1–4 không đổi."
+  },
+  {
+   "code": "BLLD2019-25",
+   "law_name": "Bộ luật Lao động 2019",
+   "article_no": "25",
+   "title": "Thời gian thử việc",
+   "text": "Thời gian thử việc do hai bên thỏa thuận căn cứ vào tính chất và mức độ phức tạp của công việc nhưng chỉ được thử việc một lần đối với một công việc và bảo đảm điều kiện sau đây:\n1. Không quá 180 ngày đối với công việc của người quản lý doanh nghiệp theo quy định của Luật Doanh nghiệp, Luật Quản lý, sử dụng vốn nhà nước đầu tư vào sản xuất, kinh doanh tại doanh nghiệp;\n2. Không quá 60 ngày đối với công việc có chức danh nghề nghiệp cần trình độ chuyên môn, kỹ thuật từ cao đẳng trở lên;\n3. Không quá 30 ngày đối với công việc có chức danh nghề nghiệp cần trình độ chuyên môn, kỹ thuật trung cấp, công nhân kỹ thuật, nhân viên nghiệp vụ;\n4. Không quá 06 ngày làm việc đối với công việc khác.",
+   "effective_from": "2021-01-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "LABOR"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/139264",
+   "checked_on": "2026-12-22",
+   "note": "Đã đối chiếu Luật số 52/2026/QH16 (sửa đổi Bộ luật Lao động, hiệu lực 01/03/2027): không sửa điều này."
+  },
+  {
+   "code": "BLLD2019-26",
+   "law_name": "Bộ luật Lao động 2019",
+   "article_no": "26",
+   "title": "Tiền lương thử việc",
+   "text": "Tiền lương của người lao động trong thời gian thử việc do hai bên thỏa thuận nhưng ít nhất phải bằng 85% mức lương của công việc đó.",
+   "effective_from": "2021-01-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "LABOR"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/139264",
+   "checked_on": "2026-12-22",
+   "note": "Đã đối chiếu Luật số 52/2026/QH16 (sửa đổi Bộ luật Lao động, hiệu lực 01/03/2027): không sửa điều này."
+  },
+  {
+   "code": "BLLD2019-36",
+   "law_name": "Bộ luật Lao động 2019",
+   "article_no": "36",
+   "title": "Quyền đơn phương chấm dứt hợp đồng lao động của người sử dụng lao động",
+   "text": "1. Người sử dụng lao động có quyền đơn phương chấm dứt hợp đồng lao động trong trường hợp sau đây:\na) Người lao động thường xuyên không hoàn thành công việc theo hợp đồng lao động được xác định theo tiêu chí đánh giá mức độ hoàn thành công việc trong quy chế của người sử dụng lao động. Quy chế đánh giá mức độ hoàn thành công việc do người sử dụng lao động ban hành nhưng phải tham khảo ý kiến tổ chức đại diện người lao động tại cơ sở đối với nơi có tổ chức đại diện người lao động tại cơ sở;\nb) Người lao động bị ốm đau, tai nạn đã điều trị 12 tháng liên tục đối với người làm việc theo hợp đồng lao động không xác định thời hạn hoặc đã điều trị 06 tháng liên tục đối với người làm việc theo hợp đồng lao động xác định thời hạn có thời hạn từ 12 tháng đến 36 tháng hoặc quá nửa thời hạn hợp đồng lao động đối với người làm việc theo hợp đồng lao động xác định thời hạn có thời hạn dưới 12 tháng mà khả năng lao động chưa hồi phục.\nKhi sức khỏe của người lao động bình phục thì người sử dụng lao động xem xét để tiếp tục giao kết hợp đồng lao động với người lao động;\nc) Do thiên tai, hỏa hoạn, dịch bệnh nguy hiểm, địch họa hoặc di dời, thu hẹp sản xuất, kinh doanh theo yêu cầu của cơ quan nhà nước có thẩm quyền mà người sử dụng lao động đã tìm mọi biện pháp khắc phục nhưng vẫn buộc phải giảm chỗ làm việc;\nd) Người lao động không có mặt tại nơi làm việc sau thời hạn quy định tại Điều 31 của Bộ luật này;\nđ) Người lao động đủ tuổi nghỉ hưu theo quy định tại Điều 169 của Bộ luật này, trừ trường hợp có thỏa thuận khác;\ne) Người lao động tự ý bỏ việc mà không có lý do chính đáng từ 05 ngày làm việc liên tục trở lên;\ng) Người lao động cung cấp không trung thực thông tin theo quy định tại khoản 2 Điều 16 của Bộ luật này khi giao kết hợp đồng lao động làm ảnh hưởng đến việc tuyển dụng người lao động.\n2. Khi đơn phương chấm dứt hợp đồng lao động trong trường hợp quy định tại các điểm a, b, c, đ và g khoản 1 Điều này, người sử dụng lao động phải báo trước cho người lao động như sau:\na) Ít nhất 45 ngày đối với hợp đồng lao động không xác định thời hạn;\nb) Ít nhất 30 ngày đối với hợp đồng lao động xác định thời hạn có thời hạn từ 12 tháng đến 36 tháng;\nc) Ít nhất 03 ngày làm việc đối với hợp đồng lao động xác định thời hạn có thời hạn dưới 12 tháng và đối với trường hợp quy định tại điểm b khoản 1 Điều này;\nd) Đối với một số ngành, nghề, công việc đặc thù thì thời hạn báo trước được thực hiện theo quy định của Chính phủ.\n3. Khi đơn phương chấm dứt hợp đồng lao động quy định tại điểm d và điểm e khoản 1 Điều này thì người sử dụng lao động không phải báo trước cho người lao động.",
+   "effective_from": "2021-01-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "LABOR"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/139264",
+   "checked_on": "2026-12-22",
+   "note": "Đã đối chiếu Luật số 52/2026/QH16 (sửa đổi Bộ luật Lao động, hiệu lực 01/03/2027): không sửa điều này."
+  },
+  {
+   "code": "BLLD2019-105",
+   "law_name": "Bộ luật Lao động 2019",
+   "article_no": "105",
+   "title": "Thời giờ làm việc bình thường",
+   "text": "1. Thời giờ làm việc bình thường không quá 08 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần.\n2. Người sử dụng lao động có quyền quy định thời giờ làm việc theo ngày hoặc tuần nhưng phải thông báo cho người lao động biết; trường hợp theo tuần thì thời giờ làm việc bình thường không quá 10 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần.\nNhà nước khuyến khích người sử dụng lao động thực hiện tuần làm việc 40 giờ đối với người lao động.\n3. Người sử dụng lao động có trách nhiệm bảo đảm giới hạn thời gian làm việc tiếp xúc với yếu tố nguy hiểm, yếu tố có hại đúng theo quy chuẩn kỹ thuật quốc gia và pháp luật có liên quan.",
+   "effective_from": "2021-01-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "LABOR"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/139264",
+   "checked_on": "2026-12-22",
+   "note": "Đã đối chiếu Luật số 52/2026/QH16 (sửa đổi Bộ luật Lao động, hiệu lực 01/03/2027): không sửa điều này."
+  },
+  {
+   "code": "SHTT2005-39",
+   "law_name": "Luật Sở hữu trí tuệ 2005",
+   "article_no": "39",
+   "title": "Chủ sở hữu quyền tác giả là tổ chức, cá nhân giao nhiệm vụ cho tác giả hoặc giao kết hợp đồng với tác giả",
+   "text": "1. Tổ chức giao nhiệm vụ sáng tạo tác phẩm cho tác giả là người thuộc tổ chức mình là chủ sở hữu các quyền quy định tại Điều 20 và khoản 3 Điều 19 của Luật này, trừ trường hợp có thoả thuận khác.\n2. Tổ chức, cá nhân giao kết hợp đồng với tác giả sáng tạo ra tác phẩm là chủ sở hữu các quyền quy định tại Điều 20 và khoản 3 Điều 19 của Luật này, trừ trường hợp có thoả thuận khác.",
+   "effective_from": "2006-07-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "SERVICE",
+    "OTHER",
+    "LABOR"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/16748",
+   "checked_on": "2026-12-22",
+   "note": "Đã đối chiếu Văn bản hợp nhất số 160/2026/VBHN-LQ-VPQH (gồm các luật sửa đổi 36/2009/QH12, 42/2019/QH14, 07/2022/QH15, 93/2025/QH15, 131/2025/QH15, 11/2026/QH16): điều này giữ nguyên như bản gốc. Luật số 61/2026/QH16 (hiệu lực 01/03/2027) không sửa điều này."
+  },
+  {
+   "code": "SHTT2005-45",
+   "law_name": "Luật Sở hữu trí tuệ 2005",
+   "article_no": "45",
+   "title": "Quy định chung về chuyển nhượng quyền tác giả, quyền liên quan",
+   "text": "1. Chuyển nhượng quyền tác giả, quyền liên quan là việc chủ sở hữu quyền tác giả, chủ sở hữu quyền liên quan chuyển giao quyền sở hữu đối với các quyền quy định tại khoản 3 Điều 19, Điều 20, khoản 3 Điều 29, Điều 30 và Điều 31 của Luật này cho tổ chức, cá nhân khác theo hợp đồng hoặc theo quy định của pháp luật có liên quan.\n2. Tác giả không được chuyển nhượng các quyền nhân thân quy định tại Điều 19, trừ quyền công bố tác phẩm; người biểu diễn không được chuyển nhượng các quyền nhân thân quy định tại khoản 2 Điều 29 của Luật này.\n3. Trong trường hợp tác phẩm, cuộc biểu diễn, bản ghi âm, ghi hình, chương trình phát sóng có đồng chủ sở hữu thì việc chuyển nhượng phải có sự thoả thuận của tất cả các đồng chủ sở hữu; trong trường hợp có đồng chủ sở hữu nhưng tác phẩm, cuộc biểu diễn, bản ghi âm, ghi hình, chương trình phát sóng có các phần riêng biệt có thể tách ra sử dụng độc lập thì chủ sở hữu quyền tác giả, chủ sở hữu quyền liên quan có quyền chuyển nhượng quyền tác giả, quyền liên quan đối với phần riêng biệt của mình cho tổ chức, cá nhân khác.",
+   "effective_from": "2006-07-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "SERVICE",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/16748",
+   "checked_on": "2026-12-22",
+   "note": "Khoản 3 trong Cơ sở dữ liệu quốc gia bị gõ nhầm “đồng chủ sở hữu những tác phẩm”; ở đây ghi “đồng chủ sở hữu nhưng tác phẩm” theo Văn bản hợp nhất số 160/2026/VBHN-LQ-VPQH. Văn bản hợp nhất không ghi nhận sửa đổi nào đối với điều này. Luật số 61/2026/QH16 (hiệu lực 01/03/2027) không sửa điều này."
+  },
+  {
+   "code": "SHTT2005-46",
+   "law_name": "Luật Sở hữu trí tuệ 2005",
+   "article_no": "46",
+   "title": "Hợp đồng chuyển nhượng quyền tác giả, quyền liên quan",
+   "text": "1. Hợp đồng chuyển nhượng quyền tác giả, quyền liên quan phải được lập thành văn bản gồm những nội dung chủ yếu sau đây:\na) Tên và địa chỉ đầy đủ của bên chuyển nhượng và bên được chuyển nhượng;\nb) Căn cứ chuyển nhượng;\nc) Giá, phương thức thanh toán;\nd) Quyền và nghĩa vụ của các bên;\nđ) Trách nhiệm do vi phạm hợp đồng.\n2. Việc thực hiện, sửa đổi, chấm dứt, huỷ bỏ hợp đồng chuyển nhượng quyền tác giả, quyền liên quan được áp dụng theo quy định của Bộ luật Dân sự.",
+   "effective_from": "2006-07-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "SERVICE",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/16748",
+   "checked_on": "2026-12-22",
+   "note": "Đã đối chiếu Văn bản hợp nhất số 160/2026/VBHN-LQ-VPQH (gồm các luật sửa đổi 36/2009/QH12, 42/2019/QH14, 07/2022/QH15, 93/2025/QH15, 131/2025/QH15, 11/2026/QH16): điều này giữ nguyên như bản gốc."
+  },
+  {
+   "code": "SHTT2005-48",
+   "law_name": "Luật Sở hữu trí tuệ 2005",
+   "article_no": "48",
+   "title": "Hợp đồng sử dụng quyền tác giả, quyền liên quan",
+   "text": "1. Hợp đồng sử dụng quyền tác giả, quyền liên quan phải được lập thành văn bản gồm những nội dung chủ yếu sau đây:\na) Tên và địa chỉ đầy đủ của bên chuyển quyền và bên được chuyển quyền;\nb) Căn cứ chuyển quyền;\nc) Phạm vi chuyển giao quyền;\nd) Giá, phương thức thanh toán;\nđ) Quyền và nghĩa vụ của các bên;\ne) Trách nhiệm do vi phạm hợp đồng.\n2. Việc thực hiện, sửa đổi, chấm dứt, huỷ bỏ hợp đồng sử dụng quyền tác giả, quyền liên quan được áp dụng theo quy định của Bộ luật Dân sự.",
+   "effective_from": "2006-07-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "SERVICE",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/16748",
+   "checked_on": "2026-12-22",
+   "note": "Đã đối chiếu Văn bản hợp nhất số 160/2026/VBHN-LQ-VPQH (gồm các luật sửa đổi 36/2009/QH12, 42/2019/QH14, 07/2022/QH15, 93/2025/QH15, 131/2025/QH15, 11/2026/QH16): điều này giữ nguyên như bản gốc. Luật số 61/2026/QH16 (hiệu lực 01/03/2027) không sửa điều này."
+  },
+  {
+   "code": "SHTT2005-84",
+   "law_name": "Luật Sở hữu trí tuệ 2005",
+   "article_no": "84",
+   "title": "Điều kiện chung đối với bí mật kinh doanh được bảo hộ",
+   "text": "Bí mật kinh doanh được bảo hộ nếu đáp ứng các điều kiện sau đây:\n1. Không phải là hiểu biết thông thường và không dễ dàng có được;\n2. Khi được sử dụng trong kinh doanh sẽ tạo cho người nắm giữ bí mật kinh doanh lợi thế so với người không nắm giữ hoặc không sử dụng bí mật kinh doanh đó;\n3. Được chủ sở hữu bảo mật bằng các biện pháp cần thiết để bí mật kinh doanh đó không bị bộc lộ và không dễ dàng tiếp cận được.",
+   "effective_from": "2006-07-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "NDA",
+    "SERVICE",
+    "LABOR",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/16748",
+   "checked_on": "2026-12-22",
+   "note": "Đã đối chiếu Văn bản hợp nhất số 160/2026/VBHN-LQ-VPQH (gồm các luật sửa đổi 36/2009/QH12, 42/2019/QH14, 07/2022/QH15, 93/2025/QH15, 131/2025/QH15, 11/2026/QH16): điều này giữ nguyên như bản gốc. Luật số 61/2026/QH16 (hiệu lực 01/03/2027) không sửa điều này."
+  },
+  {
+   "code": "SHTT2005-127",
+   "law_name": "Luật Sở hữu trí tuệ 2005",
+   "article_no": "127",
+   "title": "Hành vi xâm phạm quyền đối với bí mật kinh doanh",
+   "text": "1. Các hành vi sau đây bị coi là xâm phạm quyền đối với bí mật kinh doanh:\na) Tiếp cận, thu thập thông tin thuộc bí mật kinh doanh bằng cách chống lại các biện pháp bảo mật của người kiểm soát hợp pháp bí mật kinh doanh đó;\nb) Bộc lộ, sử dụng thông tin thuộc bí mật kinh doanh mà không được phép của chủ sở hữu bí mật kinh doanh đó;\nc) Vi phạm hợp đồng bảo mật hoặc lừa gạt, xui khiến, mua chuộc, ép buộc, dụ dỗ, lợi dụng lòng tin của người có nghĩa vụ bảo mật nhằm tiếp cận, thu thập hoặc làm bộc lộ bí mật kinh doanh;\nd) Tiếp cận, thu thập thông tin thuộc bí mật kinh doanh của người nộp đơn theo thủ tục xin cấp phép kinh doanh hoặc lưu hành sản phẩm bằng cách chống lại các biện pháp bảo mật của cơ quan có thẩm quyền;\nđ) Sử dụng, bộc lộ bí mật kinh doanh dù đã biết hoặc có nghĩa vụ phải biết bí mật kinh doanh đó do người khác thu được có liên quan đến một trong các hành vi quy định tại các điểm a, b, c và d khoản này;\ne) Không thực hiện nghĩa vụ bảo mật quy định tại Điều 128 của Luật này.\n2. Người kiểm soát hợp pháp bí mật kinh doanh quy định tại khoản 1 Điều này bao gồm chủ sở hữu bí mật kinh doanh, người được chuyển giao hợp pháp quyền sử dụng bí mật kinh doanh, người quản lý bí mật kinh doanh.",
+   "effective_from": "2006-07-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "NDA",
+    "SERVICE",
+    "LABOR",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/16748",
+   "checked_on": "2026-12-22",
+   "note": "Đã đối chiếu Văn bản hợp nhất số 160/2026/VBHN-LQ-VPQH (gồm các luật sửa đổi 36/2009/QH12, 42/2019/QH14, 07/2022/QH15, 93/2025/QH15, 131/2025/QH15, 11/2026/QH16): điều này giữ nguyên như bản gốc. Luật số 61/2026/QH16 (hiệu lực 01/03/2027) không sửa điều này."
+  },
+  {
+   "code": "SHTT2005-138",
+   "law_name": "Luật Sở hữu trí tuệ 2005",
+   "article_no": "138",
+   "title": "Quy định chung về chuyển nhượng quyền sở hữu công nghiệp",
+   "text": "1. Chuyển nhượng quyền sở hữu công nghiệp là việc chủ sở hữu quyền sở hữu công nghiệp chuyển giao quyền sở hữu của mình cho tổ chức, cá nhân khác.\n2. Việc chuyển nhượng quyền sở hữu công nghiệp phải được thực hiện dưới hình thức hợp đồng bằng văn bản (sau đây gọi là hợp đồng chuyển nhượng quyền sở hữu công nghiệp).",
+   "effective_from": "2006-07-01",
+   "effective_to": null,
+   "amended_from": "2027-03-01",
+   "status": "IN_FORCE",
+   "contract_types": [
+    "SERVICE",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/16748",
+   "checked_on": "2026-12-22",
+   "note": "Đã đối chiếu Văn bản hợp nhất số 160/2026/VBHN-LQ-VPQH (gồm các luật sửa đổi 36/2009/QH12, 42/2019/QH14, 07/2022/QH15, 93/2025/QH15, 131/2025/QH15, 11/2026/QH16): điều này giữ nguyên như bản gốc. Từ 01/03/2027, khoản 3 Điều 1 Luật số 61/2026/QH16 sửa khoản 2 và bổ sung khoản 3; từ ngày đó phải đối chiếu lời văn mới."
+  },
+  {
+   "code": "SHTT2005-144",
+   "law_name": "Luật Sở hữu trí tuệ 2005",
+   "article_no": "144",
+   "title": "Nội dung hợp đồng sử dụng đối tượng sở hữu công nghiệp",
+   "text": "1. Hợp đồng sử dụng đối tượng sở hữu công nghiệp phải có các nội dung chủ yếu sau đây:\na) Tên và địa chỉ đầy đủ của bên chuyển quyền và bên được chuyển quyền;\nb) Căn cứ chuyển giao quyền sử dụng;\nc) Dạng hợp đồng;\nd) Phạm vi chuyển giao, gồm giới hạn quyền sử dụng, giới hạn lãnh thổ;\nđ) Thời hạn hợp đồng;\ne) Giá chuyển giao quyền sử dụng;\ng) Quyền và nghĩa vụ của bên chuyển quyền và bên được chuyển quyền.\n2. Hợp đồng sử dụng đối tượng sở hữu công nghiệp không được có các điều khoản hạn chế bất hợp lý quyền của bên được chuyển quyền, đặc biệt là các điều khoản không xuất phát từ quyền của bên chuyển quyền sau đây:\na) Cấm bên được chuyển quyền cải tiến đối tượng sở hữu công nghiệp, trừ nhãn hiệu; buộc bên được chuyển quyền phải chuyển giao miễn phí cho bên chuyển quyền các cải tiến đối tượng sở hữu công nghiệp do bên được chuyển quyền tạo ra hoặc quyền đăng ký sở hữu công nghiệp, quyền sở hữu công nghiệp đối với các cải tiến đó;\nb) Trực tiếp hoặc gián tiếp hạn chế bên được chuyển quyền xuất khẩu hàng hoá, dịch vụ được sản xuất hoặc cung cấp theo hợp đồng sử dụng đối tượng sở hữu công nghiệp sang các vùng lãnh thổ không phải là nơi mà bên chuyển quyền nắm giữ quyền sở hữu công nghiệp tương ứng hoặc có độc quyền nhập khẩu hàng hoá đó;\nc) Buộc bên được chuyển quyền phải mua toàn bộ hoặc một tỷ lệ nhất định các nguyên liệu, linh kiện hoặc thiết bị của bên chuyển quyền hoặc của bên thứ ba do bên chuyển quyền chỉ định mà không nhằm mục đích bảo đảm chất lượng hàng hoá, dịch vụ do bên được chuyển quyền sản xuất hoặc cung cấp;\nd) Cấm bên được chuyển quyền khiếu kiện về hiệu lực của quyền sở hữu công nghiệp hoặc quyền chuyển giao của bên chuyển quyền.\n3. Các điều khoản trong hợp đồng thuộc các trường hợp quy định tại khoản 2 Điều này mặc nhiên bị vô hiệu.",
+   "effective_from": "2006-07-01",
+   "effective_to": null,
+   "amended_from": null,
+   "status": "IN_FORCE",
+   "contract_types": [
+    "SERVICE",
+    "OTHER"
+   ],
+   "source_url": "https://phapluat.gov.vn/legal-documents/16748",
+   "checked_on": "2026-12-22",
+   "note": "Đã đối chiếu Văn bản hợp nhất số 160/2026/VBHN-LQ-VPQH (gồm các luật sửa đổi 36/2009/QH12, 42/2019/QH14, 07/2022/QH15, 93/2025/QH15, 131/2025/QH15, 11/2026/QH16): điều này giữ nguyên như bản gốc. Luật số 61/2026/QH16 (hiệu lực 01/03/2027) không sửa điều này."
+  }
+ ]
+}

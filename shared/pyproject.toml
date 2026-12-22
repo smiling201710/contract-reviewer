@@ -1,0 +1,10 @@
+[project]
+name = "cr-shared"
+version = "0.1.0"
+description = "Lược đồ dữ liệu và API dùng chung giữa ứng dụng và máy chủ suy luận"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.7,<3"]
+
+[build-system]
+requires = ["uv_build>=0.8,<0.14"]
+build-backend = "uv_build"

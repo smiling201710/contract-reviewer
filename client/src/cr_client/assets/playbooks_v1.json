@@ -1,0 +1,234 @@
+{
+  "format": "contract-reviewer/playbooks@1",
+  "note": "Playbook mẫu của đồ án (quan điểm doanh nghiệp hư cấu). Ngưỡng nằm trong params, sửa được trong màn hình Playbook.",
+  "playbooks": [
+    {
+      "name": "Chung",
+      "contract_type": "OTHER",
+      "description": "Áp dụng cho mọi loại hợp đồng; được gộp thêm vào Playbook riêng của từng loại.",
+      "rules": [
+        {
+          "category": "AMOUNT_WORDS",
+          "rule_title": "Số tiền bằng số và bằng chữ",
+          "standard_position": "Số tiền bằng số phải khớp với số tiền bằng chữ.",
+          "severity_default": "HIGH",
+          "check_type": "RULE",
+          "params": {"check": "amount_words"}
+        },
+        {
+          "category": "CROSS_REFERENCE",
+          "rule_title": "Tham chiếu điều khoản",
+          "standard_position": "Mọi tham chiếu \"Điều n\" phải trỏ tới điều khoản có trong hợp đồng.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "cross_reference"}
+        },
+        {
+          "category": "PARTY_NAME",
+          "rule_title": "Tên các bên thống nhất",
+          "standard_position": "Tên doanh nghiệp nhắc trong hợp đồng phải trùng với tên các bên ở phần mở đầu.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "party_names", "min_similarity": 85}
+        },
+        {
+          "category": "PENALTY",
+          "rule_title": "Mức phạt vi phạm",
+          "standard_position": "Với hợp đồng thương mại giao kết trước 01/01/2028, tổng mức phạt không vượt quá 8% giá trị phần nghĩa vụ bị vi phạm.",
+          "fallback_position": "Mức phạt không vượt quá 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 301 Luật Thương mại 2005 (bãi bỏ từ 01/01/2028 theo Luật 27/2026/QH16)",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "pattern": "phạt\\s+(\\d+(?:[.,]\\d+)?)\\s*%(?:\\s+giá trị[^.;\\n]{0,40})?", "max": 8, "unit": "%", "commercial_only": true, "valid_until": "2027-12-31"}
+        },
+        {
+          "category": "AUTO_RENEWAL",
+          "rule_title": "Tự động gia hạn",
+          "standard_position": "Không chấp nhận tự động gia hạn; gia hạn phải được hai bên đồng ý bằng văn bản.",
+          "fallback_position": "Hợp đồng chỉ được gia hạn khi hai bên đồng ý bằng văn bản trước ngày hết hạn ít nhất 30 ngày.",
+          "severity_default": "HIGH",
+          "check_type": "RULE",
+          "params": {"check": "keywords", "patterns": ["tự động gia hạn(?: thêm \\d+ (?:ngày|tháng|năm))?"]}
+        },
+        {
+          "category": "TERMINATION",
+          "rule_title": "Đơn phương chấm dứt",
+          "standard_position": "Quyền đơn phương chấm dứt phải áp dụng cho cả hai bên, có căn cứ và thời hạn báo trước.",
+          "fallback_position": "Mỗi bên được đơn phương chấm dứt khi bên kia vi phạm nghiêm trọng, với thông báo bằng văn bản trước ít nhất 30 ngày.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 428 Bộ luật Dân sự 2015",
+          "check_type": "RULE",
+          "params": {"check": "keywords", "patterns": ["đơn phương chấm dứt hợp đồng(?: mà không cần báo trước)?"]}
+        },
+        {
+          "category": "LIABILITY",
+          "rule_title": "Loại trừ trách nhiệm",
+          "standard_position": "Không chấp nhận điều khoản loại trừ toàn bộ trách nhiệm của đối tác; chỉ chấp nhận giới hạn trách nhiệm có mức trần rõ ràng.",
+          "fallback_position": "Trách nhiệm bồi thường của mỗi bên không vượt quá tổng giá trị hợp đồng, trừ trường hợp cố ý.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 302 Luật Thương mại 2005",
+          "check_type": "RULE",
+          "params": {"check": "keywords", "patterns": ["không chịu (?:bất kỳ )?trách nhiệm[^.;\\n]{0,40}"]}
+        },
+        {
+          "category": "LATE_PAYMENT",
+          "rule_title": "Lãi chậm thanh toán",
+          "standard_position": "Bên chậm thanh toán phải trả lãi trên số tiền chậm trả tương ứng với thời gian chậm trả; mức lãi phải ghi rõ trong hợp đồng.",
+          "fallback_position": "Lãi chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 306 Luật Thương mại 2005; Điều 357 Bộ luật Dân sự 2015",
+          "check_type": "LLM"
+        },
+        {
+          "category": "CONFIDENTIALITY",
+          "rule_title": "Bảo mật thông tin",
+          "standard_position": "Nghĩa vụ bảo mật kéo dài ít nhất 02 năm sau khi chấm dứt hợp đồng và có định nghĩa rõ thông tin mật.",
+          "fallback_position": "Nghĩa vụ bảo mật kéo dài ít nhất 01 năm sau khi chấm dứt.",
+          "severity_default": "MEDIUM",
+          "check_type": "LLM"
+        }
+      ]
+    },
+    {
+      "name": "Hợp đồng dịch vụ",
+      "contract_type": "SERVICE",
+      "description": "Doanh nghiệp là bên thuê dịch vụ.",
+      "rules": [
+        {
+          "category": "PAYMENT",
+          "rule_title": "Thời hạn thanh toán",
+          "standard_position": "Thanh toán trong vòng 30 ngày kể từ ngày nhận hóa đơn hợp lệ.",
+          "fallback_position": "Thanh toán trong vòng 30 ngày kể từ ngày nhận được hóa đơn hợp lệ.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "pattern": "trong (?:vòng|thời hạn)\\s+(\\d+)\\s+ngày", "max": 30, "unit": " ngày", "scope": "thanh toán"}
+        },
+        {
+          "category": "FORCE_MAJEURE",
+          "rule_title": "Bất khả kháng",
+          "standard_position": "Hợp đồng có điều khoản bất khả kháng: định nghĩa sự kiện, nghĩa vụ thông báo và hệ quả.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 156 Bộ luật Dân sự 2015; Điều 294 Luật Thương mại 2005",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["bất khả kháng"]}
+        },
+        {
+          "category": "DISPUTE",
+          "rule_title": "Giải quyết tranh chấp",
+          "standard_position": "Hợp đồng quy định cơ quan giải quyết tranh chấp (Tòa án hoặc Trọng tài thương mại) và luật áp dụng.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["tranh chấp"]}
+        },
+        {
+          "category": "ACCEPTANCE",
+          "rule_title": "Nghiệm thu",
+          "standard_position": "Nghiệm thu bằng biên bản, có tiêu chí và thời hạn rõ ràng; chỉ thanh toán đợt cuối sau nghiệm thu.",
+          "severity_default": "LOW",
+          "check_type": "LLM"
+        }
+      ]
+    },
+    {
+      "name": "Hợp đồng mua bán hàng hóa",
+      "contract_type": "SALE",
+      "description": "Doanh nghiệp là bên mua.",
+      "rules": [
+        {
+          "category": "PAYMENT",
+          "rule_title": "Thời hạn thanh toán",
+          "standard_position": "Thanh toán trong vòng 45 ngày sau khi nhận đủ hàng và chứng từ.",
+          "fallback_position": "Thanh toán trong vòng 45 ngày sau khi nhận hàng và chứng từ hợp lệ.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "pattern": "trong (?:vòng|thời hạn)\\s+(\\d+)\\s+ngày", "max": 45, "unit": " ngày", "scope": "thanh toán"}
+        },
+        {
+          "category": "WARRANTY",
+          "rule_title": "Bảo hành",
+          "standard_position": "Hợp đồng có điều khoản bảo hành: thời hạn, phạm vi và trách nhiệm của bên bán.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["bảo hành"]}
+        },
+        {
+          "category": "FORCE_MAJEURE",
+          "rule_title": "Bất khả kháng",
+          "standard_position": "Hợp đồng có điều khoản bất khả kháng: định nghĩa sự kiện, nghĩa vụ thông báo và hệ quả.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 156 Bộ luật Dân sự 2015; Điều 294 Luật Thương mại 2005",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["bất khả kháng"]}
+        },
+        {
+          "category": "DISPUTE",
+          "rule_title": "Giải quyết tranh chấp",
+          "standard_position": "Hợp đồng quy định cơ quan giải quyết tranh chấp (Tòa án hoặc Trọng tài thương mại) và luật áp dụng.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["tranh chấp"]}
+        },
+        {
+          "category": "DELIVERY",
+          "rule_title": "Giao hàng và chuyển rủi ro",
+          "standard_position": "Ghi rõ thời điểm chuyển rủi ro và chuyển quyền sở hữu; bên bán chịu rủi ro tới khi giao hàng tại địa điểm của bên mua.",
+          "severity_default": "LOW",
+          "check_type": "LLM"
+        }
+      ]
+    },
+    {
+      "name": "Hợp đồng lao động",
+      "contract_type": "LABOR",
+      "description": "Doanh nghiệp là người sử dụng lao động; kiểm tra tuân thủ Bộ luật Lao động 2019.",
+      "rules": [
+        {
+          "category": "PROBATION",
+          "rule_title": "Thời gian thử việc",
+          "standard_position": "Thời gian thử việc không quá 60 ngày với công việc cần trình độ từ cao đẳng trở lên (không quá 180 ngày với người quản lý doanh nghiệp; 30 ngày với trình độ trung cấp; 06 ngày làm việc với công việc khác).",
+          "fallback_position": "Thời gian thử việc: 60 ngày.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 25 Bộ luật Lao động 2019",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "pattern": "thử việc[^.;\\n]{0,20}?(\\d+)\\s*ngày", "max": 60, "unit": " ngày"}
+        },
+        {
+          "category": "PROBATION_SALARY",
+          "rule_title": "Lương thử việc",
+          "standard_position": "Tiền lương thử việc ít nhất bằng 85% mức lương của công việc đó.",
+          "fallback_position": "Tiền lương thử việc bằng 85% mức lương chính thức.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 26 Bộ luật Lao động 2019",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "pattern": "lương thử việc[^.;\\n]{0,30}?(\\d+(?:[.,]\\d+)?)\\s*%", "min": 85, "unit": "%"}
+        },
+        {
+          "category": "WORKING_HOURS",
+          "rule_title": "Thời giờ làm việc",
+          "standard_position": "Thời giờ làm việc bình thường không quá 08 giờ/ngày và không quá 48 giờ/tuần.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 105 Bộ luật Lao động 2019",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "pattern": "(\\d+)\\s*giờ\\s*/\\s*tuần", "max": 48, "unit": " giờ/tuần"}
+        },
+        {
+          "category": "SOCIAL_INSURANCE",
+          "rule_title": "Bảo hiểm xã hội",
+          "standard_position": "Hợp đồng ghi rõ chế độ bảo hiểm xã hội, bảo hiểm y tế và bảo hiểm thất nghiệp.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 21 Bộ luật Lao động 2019",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["bảo hiểm xã hội", "bhxh"]}
+        },
+        {
+          "category": "LABOR_TERMINATION",
+          "rule_title": "Căn cứ đơn phương chấm dứt của người sử dụng lao động",
+          "standard_position": "Chỉ đơn phương chấm dứt theo các căn cứ luật định, ví dụ người lao động tự ý bỏ việc không có lý do chính đáng từ 05 ngày làm việc liên tục trở lên.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 36 Bộ luật Lao động 2019",
+          "check_type": "LLM"
+        }
+      ]
+    }
+  ]
+}

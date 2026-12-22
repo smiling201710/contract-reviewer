@@ -1,0 +1,7 @@
+# Ngữ cảnh build của gateway là gốc repo: chỉ gửi đúng những gì Dockerfile cần.
+# Tuyệt đối không gửi host/models (hàng chục GB) hay dữ liệu/bí mật.
+*
+!shared/src/**
+!host/src/**
+!host/docker/requirements.txt
+**/__pycache__

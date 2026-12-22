@@ -1,0 +1,139 @@
+# Contract Reviewer
+
+Ứng dụng desktop rà soát hợp đồng tiếng Việt và phát hiện rủi ro pháp lý bằng AI Agent.
+Kiến trúc client–host (kế hoạch bản 3): máy người dùng chỉ đọc tài liệu, đóng gói yêu cầu theo
+RAG và gửi tới máy chủ suy luận nội bộ (Docker, mạng đóng); hợp đồng không rời mạng nội bộ.
+
+Trạng thái: **Module 1–5 xong** (mô hình hiện là máy chủ giả; máy chủ thật ở Module 8). Xem [docs/modules.md](docs/modules.md).
+
+## Chạy thử
+
+Cần [uv](https://docs.astral.sh/uv/) (uv tự tải Python 3.12 nếu máy chưa có).
+
+```powershell
+uv sync --locked                       # tạo .venv đúng theo uv.lock (có kiểm tra mã băm)
+uv run contract-reviewer               # mở ứng dụng
+uv run contract-reviewer tests\fixtures\contracts\hd_dich_vu.docx
+```
+
+Trong ứng dụng: **Mở hợp đồng** → (tùy chọn chọn loại HĐ / bên mình) → **Phân tích** (có thể
+**Hủy**) → bấm thẻ rủi ro để nhảy tới đoạn văn → **Chấp nhận / Sửa / Bỏ qua** → **Xuất Word** (file
+mới có comment, file gốc không bị sửa). Các trang khác: **Lịch sử** (mở lại phiên cũ), **Playbook**
+(bật/tắt, sửa ngưỡng, nhập/xuất JSON), **Cài đặt** (máy chủ suy luận, token, số luồng).
+
+Mặc định ứng dụng dùng máy chủ giả chạy ngay bên trong. Để thử qua HTTP như máy chủ thật:
+
+```powershell
+uv run python tools/fake_host_server.py --port 8765 --token dev-token
+# Cài đặt → Máy chủ suy luận nội bộ, địa chỉ http://127.0.0.1:8765, token dev-token → Kiểm tra kết nối
+```
+
+Dữ liệu (SQLite + bản sao hợp đồng) nằm ở `%LOCALAPPDATA%\ContractReviewer`; đặt `CR_DATA_DIR`
+để dùng thư mục khác.
+
+## Máy chủ suy luận (Module 8)
+
+Máy chủ chạy trên chính máy có RTX 3060 12 GB. Hai cách chạy:
+
+**A. Docker (mục tiêu triển khai, mạng `backend` đóng):** cần WSL 2 + Docker Desktop.
+
+```powershell
+# PowerShell "Run as Administrator", trong host\scripts
+.\install_host_windows.ps1 -Step wsl      # cài WSL 2, rồi khởi động lại máy
+.\install_host_windows.ps1 -Step docker   # Docker Desktop (kiểm chữ ký Docker Inc trước khi cài)
+.\install_host_windows.ps1 -Step check    # WSL, Docker, GPU trong container
+```
+
+```bash
+bash host/scripts/make_certs.sh                 # CA nội bộ + chứng chỉ máy chủ (host/docker/secrets/)
+uv run python -m cr_host.tokens --file host/docker/secrets/tokens.txt add desktop-01   # in token 1 lần
+docker compose -f host/docker/compose.yaml up -d   # mặc định: ct-qwen35-9b-v1 (fine-tune)
+```
+
+**B. Không Docker (đang dùng để phát triển/đánh giá):** Ollama Windows 0.40.25 (đã kiểm SHA-256 và
+chữ ký) chỉ nghe `127.0.0.1`, gateway chạy bằng Python:
+
+```bash
+OLLAMA_MODELS=host/models/ollama OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 \
+  OLLAMA_NUM_PARALLEL=2 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 ollama serve
+CR_TOKENS_FILE=host/docker/secrets/tokens.txt CR_TLS_CERT=host/docker/secrets/server.crt \
+  CR_TLS_KEY=host/docker/secrets/server.key CR_MODEL=ct-qwen35-9b-v1 CR_ADAPTER_VERSION=v1 uv run python -m cr_host
+```
+
+Trong ứng dụng: Cài đặt → địa chỉ `https://127.0.0.1:8443`, chứng chỉ CA `host/docker/secrets/ca.crt`,
+token vừa tạo (lưu trong Windows Credential Manager). Mô hình nằm ở `host/models/ollama/` (tải bằng
+`host/scripts/prepare_models.py`, kiểm sha256 từng tệp). Nguồn và giấy phép:
+[docs/dependencies.md](docs/dependencies.md).
+
+### Dữ liệu, đánh giá và fine-tune (Module 6, 8)
+
+```bash
+uv run python tools/build_law_articles.py --check   # so nguyên văn điều luật với CSDL quốc gia
+uv run python tools/make_dataset.py                 # data/eval (30 HĐ có nhãn) + data/sft (≈2.200 mẫu)
+uv run python tools/eval.py --fake                  # kiểm công cụ đánh giá, không cần GPU
+uv run python tools/eval.py --ca host/docker/secrets/ca.crt --client-id <id> --token-file <tệp> \
+  --out reports/eval.json                           # đánh giá với máy chủ thật
+```
+
+Fine-tune QLoRA trong container (mạng tắt khi huấn luyện): xem đầu tệp
+`host/finetune/compose.yaml` (tải trọng số theo SHA commit → `train_qlora.py` → `export_ollama.py`
+gộp LoRA + GGUF bf16 → `llama-quantize` Q4_K_M → `ollama create`), rồi chạy lại `tools/eval.py`
+với `CR_MODEL` mới để so với mô hình nền. Bản đã huấn luyện `ct-qwen35-9b-v1`: F1 0,52 → 0,94 trên
+30 HĐ đánh giá (`reports/finetuned_qwen35_v1_p3.json`, chi tiết ở `docs/modules.md`).
+
+## Đóng gói
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1   # build + tự kiểm bản .exe
+```
+
+Kết quả: `build\dist\ContractReviewer\ContractReviewer.exe` (dạng thư mục, ~160 MB) kèm tệp
+SHA-256. Script tự chạy exe với `CR_SMOKE_TEST=1` (mở CSDL, chạy migration, mở hợp đồng mẫu). CI
+có job `package` làm đúng việc này.
+
+## Phát triển
+
+```powershell
+uv run pytest                          # toàn bộ test (test cần Word tự bỏ qua nếu máy không có)
+uv run pytest -m "not word" --cov      # như CI
+uv run pytest -m word                  # mở file xuất bằng Microsoft Word thật (Windows)
+uv run ruff check . ; uv run ruff format .
+uv run python tools/m1_async_demo.py   # demo asyncio.gather + Semaphore (Module 1)
+uv run python tools/make_fixtures.py   # sinh lại 3 hợp đồng mẫu hư cấu
+```
+
+Thêm thư viện: `uv add <gói>` (vào đúng package `shared` hoặc `client` bằng `--package`),
+rồi ghi nguồn đã xác minh vào [docs/dependencies.md](docs/dependencies.md).
+
+## Cấu trúc
+
+```
+shared/src/cr_shared/schemas/   Schema Pydantic dùng chung client–host (document, review, api)
+client/src/cr_client/
+  concurrency.py                bounded_gather: asyncio.gather + Semaphore
+  document_engine/              Module 3: parser, numbering, normalize, segmenter, docx_exporter
+  rules/                        Module 4: rule engine (luật cứng), đọc số tiền bằng chữ
+  ai_agent/                     Module 4: pipeline, RAG, verifier, merger, HttpHostClient, máy chủ giả
+  knowledge.py, assets/         Playbook + điều luật mặc định (JSON)
+  storage/                      Module 5: SQLAlchemy models, Alembic migrations, repositories
+  services/                     Tầng dịch vụ mà UI gọi tới (review, playbook, settings)
+  context.py                    AppContext: mở CSDL + dịch vụ
+  ui/                           FluentWindow: Rà soát, Lịch sử, Playbook, Cài đặt; worker QThread
+  app.py                        Điểm vào
+tests/unit, tests/ui, tests/integration, tests/fixtures/contracts
+tools/                          Sinh mẫu, demo, máy chủ giả HTTP, kiểm chứng bằng Word (COM)
+host/                           Module 8: gateway FastAPI (cr_host), Docker, scripts, finetune/
+packaging/                      PyInstaller spec + build.ps1 (Module 7)
+data/                           Dữ liệu tổng hợp sinh ra (không đưa lên Git)
+```
+
+## Quy ước nhóm
+
+- Nhánh: `main` luôn xanh CI; làm việc trên `feat/<module>-<việc>`, `fix/<việc>`; gộp bằng PR có
+  ít nhất 1 người duyệt.
+- Commit: `<loại>(<phạm vi>): <mô tả>` — loại ∈ feat, fix, test, docs, refactor, chore;
+  phạm vi ∈ shared, engine, ui, agent, storage, host, ci. Ví dụ: `feat(engine): xuất comment vào ô bảng`.
+- Không commit hợp đồng thật, khóa/chứng chỉ, file mô hình (`*.gguf`) — đã chặn trong `.gitignore`.
+- Mọi thay đổi `pyproject.toml` phải kèm `uv.lock` (hook `uv lock --check` trong
+  `.pre-commit-config.yaml`; cài bằng `uvx pre-commit install`).
+- Giấy phép: PySide6-Fluent-Widgets là GPLv3 nên mã nguồn đồ án phát hành theo GPLv3.

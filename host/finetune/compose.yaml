@@ -1,0 +1,50 @@
+# Fine-tune QLoRA trên máy host (cần Docker Desktop + WSL2 + NVIDIA Container Toolkit).
+# Chạy từ thư mục host/finetune (Git Bash: đặt MSYS_NO_PATHCONV=1 để /data, /out không bị đổi
+# thành C:/Program Files/Git/...):
+#   docker compose run --rm download Qwen/Qwen3.5-9B c202236235762e1c871ad0ccb60c8ee5ba337b9a
+#   docker compose run --rm train train_qlora.py --base Qwen/Qwen3.5-9B \
+#       --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a \
+#       --train /data/sft/train.jsonl --val /data/sft/val.jsonl --out /out/ct-qwen35-9b-v1
+#   docker compose run --rm train export_ollama.py /out/ct-qwen35-9b-v1/adapter \
+#       Qwen/Qwen3.5-9B c202236235762e1c871ad0ccb60c8ee5ba337b9a
+# rồi trên máy host: llama-quantize.exe (đi kèm Ollama) → ollama create (xem export_ollama.py).
+# Trên RTX 3060 12 GB qua WSL: ~95 s/bước, 254 bước (2 epoch) ≈ 7 giờ 20 phút.
+x-common: &common
+  build: .
+  image: cr-finetune:local
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  volumes:
+    - hf-cache:/cache
+    - ../../data:/data:ro            # dữ liệu SFT tổng hợp (tools/make_dataset.py)
+    - ../models/finetune:/out        # adapter, checkpoint, GGUF
+
+services:
+  # Bước duy nhất có mạng: tải trọng số gốc theo SHA commit
+  download:
+    <<: *common
+    entrypoint: ["python", "download_base.py"]
+
+  # Huấn luyện và xuất GGUF: KHÔNG có mạng, chỉ đọc cache đã tải
+  train:
+    <<: *common
+    network_mode: none
+    environment:
+      HF_HUB_OFFLINE: "1"
+      # Không tải kernel từ Hub (vd kernels-community/fla cho lớp linear attention của Qwen3.5):
+      # đó là mã nhị phân tải về rồi chạy, và mạng đã tắt. transformers dùng bản PyTorch thuần.
+      USE_HUB_KERNELS: "NO"
+      PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"   # giảm phân mảnh VRAM
+    shm_size: 2gb
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  hf-cache:

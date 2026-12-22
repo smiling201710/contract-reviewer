@@ -1,0 +1,55 @@
+[project]
+name = "contract-reviewer"
+version = "0.1.0"
+description = "Ứng dụng desktop rà soát hợp đồng bằng AI Agent chạy trên mô hình nội bộ"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["cr-shared", "cr-client", "cr-host"]
+
+[dependency-groups]
+build = [
+    "pyinstaller>=6.10,<7",
+]
+dev = [
+    "pytest>=8.3",
+    "pytest-qt>=4.4",
+    "pytest-cov>=6.0",
+    "ruff>=0.12",
+]
+
+[tool.uv]
+package = false
+# Chỉ nhận bản phát hành đã công bố ít nhất ~1 tuần (giảm rủi ro bản vừa bị chèn mã độc).
+# Cập nhật mốc này có chủ đích khi nâng phiên bản, kèm kiểm tra ở docs/dependencies.md.
+exclude-newer = "2026-12-12T00:00:00Z"
+
+[tool.uv.workspace]
+members = ["shared", "client", "host"]
+
+[tool.uv.sources]
+cr-shared = { workspace = true }
+cr-client = { workspace = true }
+cr-host = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["tests/fixtures", ".scratch"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# RUF001-003: cho phép ký tự Unicode (tiếng Việt, dấu nháy cong) trong chuỗi/chú thích.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+qt_api = "pyside6"
+markers = [
+    "word: cần Microsoft Word trên Windows (chỉ chạy cục bộ)",
+]
+
+[tool.coverage.run]
+source = ["cr_shared", "cr_client"]
+omit = ["*/ui/*"]

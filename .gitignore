@@ -1,0 +1,40 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+
+# Đầu ra tạm khi thử nghiệm
+.scratch/
+
+# Tệp tạm của Word khi đang mở tài liệu
+~$*.docx
+
+# Bí mật và tài nguyên lớn — không bao giờ đưa lên Git
+.env
+*.env
+certs/
+*.pem
+*.key
+*.gguf
+*.safetensors
+models/
+
+# Hợp đồng thật của người dùng (chỉ dùng hợp đồng hư cấu trong tests/fixtures)
+data/
+*.sqlite
+*.db
+
+# IDE
+.vscode/
+.idea/
+
+# Bí mật của máy chủ suy luận (token đã băm, CA, khóa TLS)
+host/docker/secrets/
+tokens.txt
