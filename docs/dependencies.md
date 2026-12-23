@@ -134,10 +134,20 @@ Huấn luyện chạy với `network_mode: none` và `HF_HUB_OFFLINE=1`; chỉ b
 | Luật 27/2026/QH16 (thông qua 13/11/2026) | PDF văn bản có chữ ký đăng tại `bcy.gov.vn` (Ban Cơ yếu Chính phủ) | Đọc trực tiếp Điều 1 khoản 11, Điều 5, Điều 6 |
 | Luật 52/2026/QH16 (thông qua 21/11/2026) | PDF tại `bcy.gov.vn` | Đọc danh sách điều được sửa đổi/bãi bỏ trong Điều 1 |
 
-Nguyên văn 15 điều sinh lại được bằng `tools/build_law_articles.py` (kiểm số hiệu văn bản và tiêu
-đề từng điều trước khi ghi). Các luật sửa đổi trước 2026 (05/2017/QH14, 44/2019/QH14,
-75/2025/QH15 với LTM; 71/2025/QH15… với BLLĐ) mới được kiểm qua nguồn thứ cấp — cần đối chiếu văn
-bản hợp nhất trước khi dùng cho mục đích pháp lý thật.
+24 điều trích lục (`law_articles.json`) sinh lại bằng `tools/build_law_articles.py`; toàn văn bốn luật
+(`law_full.json`, 1.473 điều) sinh bằng `tools/build_law_full.py`, đối chiếu ngày 22/12/2026:
+
+| Luật | Văn bản dùng làm lời văn | Số điều (đã bãi bỏ) |
+|---|---|---|
+| Thương mại 2005 | VBHN 113/VBHN-VPQH ngày 27/08/2025 (Công báo) | 324 (23) |
+| Dân sự 2015 | CSDL quốc gia, đối chiếu Công báo 1243–1246 ngày 28/12/2015 | 689 (0) |
+| Lao động 2019 | VBHN 18/VBHN-VPQH ngày 12/02/2026 (Công báo) | 220 (0) |
+| Sở hữu trí tuệ 2005 | VBHN 160/2026/VBHN-LQ-VPQH ngày 29/09/2026; riêng Điều 199, 200, 216, 218 lấy từ VBHN 67/VBHN-VPQH vì bản 160 đã in lời văn của Luật 11/2026/QH16, tới 01/03/2027 mới có hiệu lực | 240 (15) |
+
+Sửa đổi chưa có hiệu lực, đã ghi vào `amended_from`/`effective_to`: Luật 27/2026/QH16 (LTM, 01/07/2027 và
+01/01/2028), 52/2026/QH16 (BLLĐ, 01/03/2027), 61/2026/QH16 và 11/2026/QH16 (SHTT, 01/03/2027). Tới các ngày
+đó phải dựng lại dữ liệu từ văn bản hợp nhất mới. Chưa phản ánh nghị quyết của Chính phủ tạm thời điều chỉnh
+quy định của luật (vd 66.17/2026/NQ-CP) vì chưa đọc được văn bản chính thức.
 
 ## Phần mềm máy chủ (Windows)
 

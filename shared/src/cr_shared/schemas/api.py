@@ -154,6 +154,8 @@ class HealthResponse(_Strict):
     api_version: str
     model: str | None = None
     adapter_version: str | None = None
+    # đổi prompt thì câu trả lời đã lưu ở client không còn dùng được (None: máy chủ bản cũ)
+    prompt_version: str | None = None
     embed_model: str | None = None  # đổi model embedding thì client phải index lại tri thức
     gpu_ok: bool
     queue_size: int = Field(ge=0)

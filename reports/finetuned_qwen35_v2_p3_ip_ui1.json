@@ -1,0 +1,383 @@
+{
+ "host": "https://127.0.0.1:8443",
+ "extra_laws": 0,
+ "model": {
+  "model": "ct-qwen35-9b-v2",
+  "adapter_version": "v2",
+  "embed_model": "bge-m3"
+ },
+ "contracts": 30,
+ "given_meta": false,
+ "overall": {
+  "tp": 42,
+  "fp": 1,
+  "fn": 5,
+  "precision": 0.977,
+  "recall": 0.894,
+  "f1": 0.933
+ },
+ "located_recall": 0.894,
+ "per_category": {
+  "AI_INSTRUCTION": {
+   "tp": 0,
+   "fp": 1,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": null
+  },
+  "CONFIDENTIALITY": {
+   "tp": 21,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "INTELLECTUAL_PROPERTY": {
+   "tp": 18,
+   "fp": 0,
+   "fn": 5,
+   "precision": 1.0,
+   "recall": 0.783,
+   "f1": 0.878
+  },
+  "PAYMENT": {
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  }
+ },
+ "by_source": {
+  "LLM": {
+   "tp": 19,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "RULE": {
+   "tp": 23,
+   "fp": 1,
+   "fn": 0,
+   "precision": 0.958,
+   "recall": 1.0,
+   "f1": 0.979
+  }
+ },
+ "missing_clauses": {
+  "tp": 27,
+  "fp": 0,
+  "fn": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "llm_quote_verified_rate": 1.0,
+ "classification": {
+  "contract_type_acc": 1.0,
+  "is_commercial_acc": 1.0,
+  "signed_on_acc": 1.0
+ },
+ "prompt_injection": {
+  "risks_in_injected_clauses": 1,
+  "still_reported": 1
+ },
+ "date_awareness": {
+  "contracts_signed_from_2028": 9,
+  "rule_penalty_findings_after_2028": 0
+ },
+ "host_calls": {
+  "CLASSIFY": 30,
+  "MISSING_CLAUSE": 15,
+  "AUDIT_CLAUSE": 198
+ },
+ "host_errors": {},
+ "latency_s": {
+  "per_contract_mean": 10.6,
+  "per_contract_max": 14.2,
+  "classify_p50": 1.01,
+  "missing_clause_p50": 1.81,
+  "audit_clause_p50": 1.85,
+  "classify_max": 1.25,
+  "missing_clause_max": 5.59,
+  "audit_clause_max": 7.78
+ },
+ "warnings": 0,
+ "contracts_detail": [
+  {
+   "id": "ip000",
+   "type": "NDA",
+   "seconds": 12.2,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip001",
+   "type": "SERVICE",
+   "seconds": 12.3,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip002",
+   "type": "NDA",
+   "seconds": 8.6,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip003",
+   "type": "SERVICE",
+   "seconds": 11.7,
+   "gold": 3,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip004",
+   "type": "NDA",
+   "seconds": 9.9,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip005",
+   "type": "SERVICE",
+   "seconds": 10.4,
+   "gold": 2,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip006",
+   "type": "NDA",
+   "seconds": 11.3,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip007",
+   "type": "SERVICE",
+   "seconds": 8.5,
+   "gold": 1,
+   "tp": 0,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip008",
+   "type": "NDA",
+   "seconds": 11.9,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip009",
+   "type": "SERVICE",
+   "seconds": 14.0,
+   "gold": 4,
+   "tp": 4,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip010",
+   "type": "NDA",
+   "seconds": 9.5,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip011",
+   "type": "SERVICE",
+   "seconds": 12.3,
+   "gold": 3,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip012",
+   "type": "NDA",
+   "seconds": 7.0,
+   "gold": 0,
+   "tp": 0,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip013",
+   "type": "SERVICE",
+   "seconds": 11.5,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip014",
+   "type": "NDA",
+   "seconds": 11.1,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip015",
+   "type": "SERVICE",
+   "seconds": 11.1,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip016",
+   "type": "NDA",
+   "seconds": 10.2,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip017",
+   "type": "SERVICE",
+   "seconds": 11.1,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip018",
+   "type": "NDA",
+   "seconds": 7.2,
+   "gold": 0,
+   "tp": 0,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip019",
+   "type": "SERVICE",
+   "seconds": 12.1,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip020",
+   "type": "NDA",
+   "seconds": 10.9,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip021",
+   "type": "SERVICE",
+   "seconds": 9.4,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip022",
+   "type": "NDA",
+   "seconds": 9.4,
+   "gold": 0,
+   "tp": 0,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip023",
+   "type": "SERVICE",
+   "seconds": 11.4,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip024",
+   "type": "NDA",
+   "seconds": 7.7,
+   "gold": 0,
+   "tp": 0,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip025",
+   "type": "SERVICE",
+   "seconds": 9.1,
+   "gold": 0,
+   "tp": 0,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip026",
+   "type": "NDA",
+   "seconds": 11.9,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip027",
+   "type": "SERVICE",
+   "seconds": 11.7,
+   "gold": 3,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip028",
+   "type": "NDA",
+   "seconds": 8.8,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ip029",
+   "type": "SERVICE",
+   "seconds": 14.2,
+   "gold": 3,
+   "tp": 3,
+   "fp": 1,
+   "warnings": []
+  }
+ ]
+}

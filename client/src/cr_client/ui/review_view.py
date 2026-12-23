@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from html import escape
 from pathlib import Path
 
 from cr_shared.schemas import ContractMeta, ContractReviewResult, RiskFinding
-from PySide6.QtCore import Qt, QThread, Signal, Slot
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtCore import Qt, QThread, QUrl, Signal, Slot
+from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFileDialog,
+    QFormLayout,
+    QFrame,
     QHBoxLayout,
     QSizePolicy,
     QSplitter,
@@ -19,18 +22,20 @@ from PySide6.QtWidgets import (
 )
 
 from ..ai_agent.qa_agent import Citation, QAOutcome
-from ..ai_agent.review_graph import PipelineInput, UserQuestion
+from ..ai_agent.review_graph import RULES_ONLY_MODEL, PipelineInput, UserQuestion
 from ..context import AppContext
 from ..document_engine import DocumentLoadError, ExportError
 from ..services import LoadedDocument
 from .chat_panel import ChatPanel
 from .document_view import DocumentView
 from .fluent import (
+    BodyLabel,
     CaptionLabel,
     ComboBox,
     FluentIcon,
     InfoBar,
     InfoBarPosition,
+    MessageBox,
     MessageBoxBase,
     PlainTextEdit,
     PrimaryPushButton,
@@ -40,7 +45,7 @@ from .fluent import (
     SubtitleLabel,
 )
 from .risk_panel import RiskCard, RiskPanel
-from .style import CONTRACT_TYPE_TEXT, STATUS_TEXT
+from .style import CATEGORY_TEXT, CONTRACT_TYPE_TEXT, STATUS_TEXT
 from .workers import ChatWorker, PipelineWorker, start_in_thread
 
 AUTO = "AUTO"
@@ -87,17 +92,29 @@ class ConfirmMetaDialog(MessageBoxBase):
         self.question = question
         self.viewLayout.addWidget(SubtitleLabel(question.text, self))
         for r in question.reasons:
-            self.viewLayout.addWidget(CaptionLabel(f"• {r}", self))
+            line = BodyLabel(f"• {r}", self)
+            line.setWordWrap(True)
+            self.viewLayout.addWidget(line)
         p = question.proposed
         self.type_box = _combo(self, list(CONTRACT_TYPE_TEXT.items()))
         _select(self.type_box, p.contract_type)
         self.commercial_box = _combo(self, [("YES", "HĐ thương mại"), ("NO", "HĐ dân sự")])
         _select(self.commercial_box, "YES" if p.is_commercial else "NO")
-        self.party_box = _combo(self, PARTY_CHOICES[1:])
+        self.party_box = _combo(
+            self,
+            [("A", "Bên A"), ("B", "Bên B"), ("NEUTRAL", "Trung lập (xem rủi ro cho cả hai bên)")],
+        )
         _select(self.party_box, p.our_party)
-        for w in (self.type_box, self.commercial_box, self.party_box):
+        form = QFormLayout()
+        form.setVerticalSpacing(10)
+        for label, w in (
+            ("Loại hợp đồng", self.type_box),
+            ("Tính chất", self.commercial_box),
+            ("Bên mình đại diện", self.party_box),
+        ):
             w.setMinimumWidth(320)
-            self.viewLayout.addWidget(w)
+            form.addRow(BodyLabel(label, self), w)
+        self.viewLayout.addLayout(form)
         self.yesButton.setText("Tiếp tục rà soát")
         self.cancelButton.setText("Hủy phân tích")
 
@@ -147,6 +164,8 @@ class ReviewView(QWidget):
         self.resumable = False
         # Thay hộp thoại xác nhận (kiểm thử): nhận UserQuestion, trả ContractMeta hoặc None = hủy.
         self.question_handler: Callable[[UserQuestion], ContractMeta | None] | None = None
+        # Thay hộp thoại hỏi trước khi phân tích lại (kiểm thử): nhận số rủi ro đã duyệt.
+        self.confirm_restart: Callable[[int], bool] = self._ask_restart
 
         root = QVBoxLayout(self)
         root.setContentsMargins(24, 16, 24, 16)
@@ -178,6 +197,7 @@ class ReviewView(QWidget):
         ):
             btn.setToolTip(f"{tip} ({key})")
             QShortcut(QKeySequence(key), self, activated=btn.click)
+        QShortcut(QKeySequence("F8"), self, activated=self.next_pending)
 
         meta = QHBoxLayout()
         self.type_box = _combo(self, TYPE_CHOICES)
@@ -186,6 +206,11 @@ class ReviewView(QWidget):
         for w in (self.type_box, self.commercial_box, self.party_box):
             meta.addWidget(w)
         meta.addStretch(1)
+        self.backend_label = CaptionLabel("", self)
+        meta.addWidget(self.backend_label)
+        self.connect_btn = PushButton(FluentIcon.CONNECT, "Kết nối máy chủ AI", self)
+        self.connect_btn.clicked.connect(self.settings_requested)
+        meta.addWidget(self.connect_btn)
         root.addLayout(meta)
 
         status = QHBoxLayout()
@@ -197,12 +222,8 @@ class ReviewView(QWidget):
         self.progress.setVisible(False)
         status.addWidget(self.status, 1)
         status.addWidget(self.progress)
-        self.backend_label = CaptionLabel("", self)
-        status.addWidget(self.backend_label)
-        self.connect_btn = PushButton(FluentIcon.CONNECT, "Kết nối máy chủ AI", self)
-        self.connect_btn.clicked.connect(self.settings_requested)
-        status.addWidget(self.connect_btn)
         root.addLayout(status)
+        root.addWidget(self._build_banner())
 
         self.splitter = QSplitter(Qt.Orientation.Horizontal, self)
         self.document_view = DocumentView(self.splitter)
@@ -233,6 +254,7 @@ class ReviewView(QWidget):
         self.resume_btn.clicked.connect(self.resume_analysis)
         self.chat_panel.send_requested.connect(self.ask_agent)
         self.chat_panel.citation_clicked.connect(self._on_citation)
+        self.chat_panel.cancel_requested.connect(self.cancel_chat)
         self.cancel_btn.clicked.connect(self.cancel_analysis)
         self.export_btn.clicked.connect(self.choose_export)
         self.document_view.finding_clicked.connect(self._on_document_clicked)
@@ -241,6 +263,42 @@ class ReviewView(QWidget):
         self.risk_panel.edit_requested.connect(self._on_edit_requested)
         self.refresh_backend_label()
         self._update_buttons()
+
+    # ------------------------------------------------------------------ dải cảnh báo
+    def _build_banner(self) -> QFrame:
+        """Dải cảnh báo ở lại trên màn hình tới khi có kết quả khác."""
+        self.banner = QFrame(self)
+        self.banner.setObjectName("reviewBanner")
+        self.banner.setStyleSheet(
+            "#reviewBanner{background:#FFF4D6;border:1px solid #E5C36A;border-radius:6px}"
+        )
+        lay = QHBoxLayout(self.banner)
+        lay.setContentsMargins(12, 6, 8, 6)
+        self.banner_label = BodyLabel("", self.banner)
+        self.banner_label.setWordWrap(True)
+        lay.addWidget(self.banner_label, 1)
+        self.banner_settings_btn = PushButton("Kiểm tra kết nối", self.banner)
+        self.banner_settings_btn.clicked.connect(self.settings_requested)
+        lay.addWidget(self.banner_settings_btn)
+        self.banner.setVisible(False)
+        return self.banner
+
+    def _show_banner(self, warnings: list[str], *, rules_only: bool = False) -> None:
+        self.banner.setVisible(bool(warnings) or rules_only)
+        self.banner_settings_btn.setVisible(rules_only)
+        if not warnings and not rules_only:
+            return
+        if rules_only:
+            text = (
+                "<b>Kết quả chưa đầy đủ.</b> "
+                + escape(warnings[0] if warnings else "Chưa có đánh giá của AI.")
+                + " Kết nối lại rồi bấm “Phân tích” để rà soát đủ."
+            )
+        else:
+            more = f" (và {len(warnings) - 2} cảnh báo khác)" if len(warnings) > 2 else ""
+            text = "<b>Cần lưu ý.</b> " + escape(" ".join(warnings[:2])) + more
+        self.banner_label.setText(text)
+        self.banner.setToolTip("\n".join(warnings))
 
     # ------------------------------------------------------------------ trạng thái
     @property
@@ -265,7 +323,9 @@ class ReviewView(QWidget):
         self.cancel_btn.setVisible(self.running)
         self.cancel_btn.setEnabled(self.running)
         self.export_btn.setEnabled(
-            has_doc and not self.running and bool(self.risk_panel.findings())
+            has_doc
+            and not self.running
+            and bool(self.risk_panel.findings() or self.risk_panel.missing())
         )
         for w in (self.type_box, self.commercial_box, self.party_box):
             w.setEnabled(not self.running)
@@ -288,13 +348,14 @@ class ReviewView(QWidget):
         self.backend_label.setStyleSheet("color: #A15C00; font-weight: 600;" if fake else "")
         self.connect_btn.setVisible(fake)
 
-    def _notify(self, kind: str, title: str, content: str) -> None:
-        getattr(InfoBar, kind)(
+    def _notify(self, kind: str, title: str, content: str, ms: int = 5000) -> InfoBar:
+        # góc dưới trái: không che nút đóng cửa sổ, thanh công cụ hay nút trên thẻ rủi ro
+        return getattr(InfoBar, kind)(
             title,
             content,
-            duration=5000 if kind != "error" else -1,
-            position=InfoBarPosition.TOP_RIGHT,
-            parent=self.window(),
+            duration=ms if kind != "error" else -1,
+            position=InfoBarPosition.BOTTOM_LEFT,
+            parent=self,
         )
 
     # ------------------------------------------------------------------ mở tài liệu
@@ -311,6 +372,8 @@ class ReviewView(QWidget):
         self.warnings = []
         self.risk_panel.clear()
         self.chat_panel.clear()
+        self._show_banner([])
+        self.risk_panel.clause_titles = self.chat_panel.clause_titles = doc.clause_titles()
         self.document_view.set_paragraphs(doc.paragraphs, doc.heading_ids())
         self.title.setText(doc.name)
         self.title.setToolTip(doc.name)
@@ -360,6 +423,8 @@ class ReviewView(QWidget):
         for m in self.service.chat_history(sess.id):
             self.chat_panel.add_stored(m.role, m.content, m.citations)
         self.resumable = self.service.can_resume(sess.id)
+        self.warnings = list(sess.warnings)
+        self._show_banner(sess.warnings, rules_only=sess.model == RULES_ONLY_MODEL)
         self.status.setText(
             f"Phiên #{sess.id} · {STATUS_TEXT[sess.status]} · {len(sess.findings)} rủi ro"
             + (" · có thể chạy tiếp" if self.resumable else "")
@@ -389,8 +454,22 @@ class ReviewView(QWidget):
         )
         return ContractMeta(contract_type=ctype, is_commercial=is_commercial, our_party=party)
 
+    def _ask_restart(self, reviewed: int) -> bool:
+        box = MessageBox(
+            "Phân tích lại từ đầu?",
+            f"Bạn đã duyệt {reviewed} rủi ro. Phân tích lại sẽ tạo danh sách mới chưa duyệt; kết "
+            "quả và lựa chọn hiện tại vẫn xem lại được trong Lịch sử.",
+            self.window(),
+        )
+        box.yesButton.setText("Phân tích lại")
+        box.cancelButton.setText("Giữ kết quả này")
+        return bool(box.exec())
+
     def start_analysis(self) -> None:
         if self.doc is None or self.running:
+            return
+        reviewed = sum(f.user_action != "PENDING" for f in self.risk_panel.findings())
+        if reviewed and not self.confirm_restart(reviewed):
             return
         try:
             pipeline = self.service.make_pipeline(self.doc)
@@ -401,6 +480,7 @@ class ReviewView(QWidget):
         self.risk_panel.clear()
         self.document_view.set_findings([])
         self.warnings = []
+        self._show_banner([])
         self.result = None
         self.session_id = self.service.start_session(
             self.doc, conf.backend, conf.host_url if conf.backend == "HOST" else None
@@ -511,18 +591,18 @@ class ReviewView(QWidget):
         self.service.record_findings(self.session_id, findings)
         for f in findings:
             self.risk_panel.add_finding(f)
-            self.document_view.add_finding(f)
+        self.document_view.set_findings(self.risk_panel.findings())
 
     @Slot(str)
     def _on_warning(self, message: str) -> None:
         self.warnings.append(message)
-        if len(self.warnings) <= 3:
-            self._notify("warning", "Cảnh báo", message)
+        self._show_banner(self.warnings)
 
     @Slot(object)
     def _on_finished(self, result: ContractReviewResult) -> None:
         self.result = result
         self.risk_panel.set_missing(result.missing)
+        self._show_banner(result.warnings, rules_only=result.model == RULES_ONLY_MODEL)
         self.service.finish_session(
             self.session_id,
             "COMPLETED",
@@ -557,11 +637,16 @@ class ReviewView(QWidget):
         m = len(self.risk_panel.missing())
         self.status.setText(
             {
-                "finished": f"Hoàn tất: {n} rủi ro, thiếu {m} điều khoản."
-                + (f" {len(self.warnings)} cảnh báo." if self.warnings else ""),
+                "finished": (
+                    "Mới kiểm bằng quy tắc cố định, chưa có AI: "
+                    if self.result is not None and self.result.model == RULES_ONLY_MODEL
+                    else "Hoàn tất: "
+                )
+                + f"{n} rủi ro, thiếu {m} điều khoản.",
                 "cancelled": f"Đã hủy. Giữ lại {n} rủi ro đã tìm được."
                 + (" Có thể chạy tiếp." if self.resumable else ""),
-                "failed": "Phân tích thất bại.",
+                "failed": "Phân tích thất bại."
+                + (" Bấm “Tiếp tục phân tích” để chạy tiếp." if self.resumable else ""),
             }[how]
         )
         self._update_buttons()
@@ -573,6 +658,11 @@ class ReviewView(QWidget):
             self._notify(
                 "info", "Chưa kiểm chứng", "Không tìm thấy nguyên văn trích dẫn này trong hợp đồng."
             )
+
+    def next_pending(self) -> None:
+        """F8: sang rủi ro chưa duyệt tiếp theo."""
+        self.show_side("risks")
+        self.risk_panel.select_next_pending()
 
     def _on_document_clicked(self, finding: RiskFinding) -> None:
         """Bấm vào đoạn được tô trong hợp đồng: mở thẻ rủi ro tương ứng."""
@@ -630,14 +720,22 @@ class ReviewView(QWidget):
         self._update_buttons()
         return True
 
+    def cancel_chat(self) -> None:
+        if self._chat_worker is not None:
+            self.chat_panel.cancel_btn.setEnabled(False)
+            self._chat_worker.cancel()
+
     @property
     def busy(self) -> bool:
         return self.running or self.chatting
 
     @Slot(object)
     def _on_agent_findings(self, findings: list[RiskFinding]) -> None:
+        known = {f.finding_id for f in self.risk_panel.findings()}
         self._on_findings(findings)
-        self._notify("info", "Đề xuất mới", f"Agent đề xuất {len(findings)} rủi ro mới để duyệt.")
+        new = sum(f.finding_id not in known for f in findings)
+        if new:
+            self._notify("info", "Đề xuất mới", f"Trợ lý đề xuất {new} rủi ro mới để duyệt.")
 
     @Slot(object)
     def _on_chat_done(self, outcome: QAOutcome) -> None:
@@ -658,6 +756,7 @@ class ReviewView(QWidget):
 
     @Slot()
     def _on_chat_cancelled(self) -> None:
+        self.chat_panel.add_note("Bạn đã dừng câu hỏi này.")
         self._chat_stopped()
 
     def _chat_stopped(self) -> None:
@@ -665,7 +764,7 @@ class ReviewView(QWidget):
         self._chat_thread = None
         self.chat_panel.set_busy(False)
         if self.chat_panel.waiting_question:
-            self.chat_panel.status.setText("Agent cần thêm thông tin: trả lời trong ô bên dưới.")
+            self.chat_panel.status.setText("Trợ lý cần thêm thông tin: trả lời trong ô bên dưới.")
         self._update_buttons()
 
     def _on_citation(self, citation: Citation) -> None:
@@ -705,7 +804,13 @@ class ReviewView(QWidget):
             for f in self.risk_panel.findings()
         ]  # rủi ro chưa duyệt được xuất cùng (người dùng có thể bỏ qua từng cái trước)
         try:
-            n = self.service.export_word(self.doc, findings, path)
+            n = self.service.export_word(
+                self.doc,
+                findings,
+                path,
+                missing=self.risk_panel.missing(),
+                category_names=CATEGORY_TEXT,
+            )
         except ExportError as exc:
             self._notify("error", "Xuất thất bại", str(exc))
             return None
@@ -722,8 +827,12 @@ class ReviewView(QWidget):
             notes.append(f"{unplaced} rủi ro chưa rõ vị trí không có trong tệp.")
         if self.risk_panel.missing():
             notes.append(
-                f"{len(self.risk_panel.missing())} điều khoản thiếu không có trong tệp, "
-                "chỉ xem trong ứng dụng."
+                f"{len(self.risk_panel.missing())} điều khoản thiếu ghi ở comment đầu tài liệu."
             )
-        self._notify("success", "Đã xuất", "\n".join(notes))
+        bar = self._notify("success", "Đã xuất", "\n".join(notes), ms=15000)
+        open_btn = PushButton(FluentIcon.VIEW, "Mở tệp", bar)
+        open_btn.clicked.connect(
+            lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(path).resolve())))
+        )
+        bar.addWidget(open_btn)
         return n

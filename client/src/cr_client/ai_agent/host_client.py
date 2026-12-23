@@ -137,18 +137,31 @@ class HttpHostClient:
     async def aclose(self) -> None:
         await self._client.aclose()
 
+    def _why_unreachable(self, exc: httpx.TransportError) -> str:
+        """Lý do bằng tiếng Việt kèm việc cần làm; lỗi gốc giữ ở ``__cause__`` cho nhật ký."""
+        if "CERTIFICATE" in str(exc).upper():
+            return (
+                f"Chứng chỉ của máy chủ {self.url} không được tin cậy. "
+                "Chọn đúng tệp chứng chỉ CA trong Cài đặt."
+            )
+        return (
+            f"Không kết nối được máy chủ {self.url}. Kiểm tra Docker và dịch vụ máy chủ AI đang "
+            "chạy, địa chỉ trong Cài đặt đúng."
+        )
+
     async def _call(self, method: str, path: str, body: dict | None = None) -> dict:
         attempt = 0
         while True:
             attempt += 1
             try:
                 resp = await self._client.request(method, path, json=body)
-            except httpx.TimeoutException as exc:
+            except httpx.TimeoutException:
                 err: HostError = HostUnavailable(
-                    f"Máy chủ không trả lời kịp ({exc.__class__.__name__})."
+                    "Máy chủ không trả lời kịp. Máy chủ có thể đang bận hoặc đang nạp mô hình; "
+                    "thử lại sau ít phút."
                 )
             except httpx.TransportError as exc:
-                err = HostUnavailable(f"Không kết nối được máy chủ: {exc}")
+                err = HostUnavailable(self._why_unreachable(exc))
             else:
                 if resp.status_code < 400:
                     try:

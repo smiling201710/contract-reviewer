@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import ClassVar
 
 from cr_shared.schemas import RISK_ORDER, MissingClause, RiskFinding
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtGui import QColor, QGuiApplication, QKeyEvent, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .fluent import (
     BodyLabel,
     CaptionLabel,
     CardWidget,
+    FluentIcon,
+    PushButton,
     SegmentedWidget,
     SmoothScrollArea,
     StrongBodyLabel,
@@ -26,13 +29,40 @@ EMPTY_TEXT = (
 )
 
 
+COPY_TEXT = "Chép đề xuất"
+
+
+def copy_button(get_text: Callable[[], str | None], parent: QWidget) -> TransparentPushButton:
+    """Nút chép một đoạn văn bản, đổi nhãn vài giây để báo đã chép."""
+    button = TransparentPushButton(FluentIcon.COPY, COPY_TEXT, parent)
+    button.setToolTip("Chép nội dung đề xuất để dán vào hợp đồng")
+
+    def copy() -> None:
+        QGuiApplication.clipboard().setText(get_text() or "")
+        button.setText("Đã chép")
+        QTimer.singleShot(2000, button, lambda: button.setText(COPY_TEXT))
+
+    button.clicked.connect(copy)
+    return button
+
+
 class _LevelCard(CardWidget):
-    """Thẻ có vạch màu theo mức rủi ro ở mép trái; thẻ đang chọn có viền đậm."""
+    """Thẻ có vạch màu theo mức rủi ro ở mép trái; thẻ đang chọn có viền đậm. Tab tới được bằng bàn
+    phím, thẻ đang có con trỏ bàn phím hiện viền nét đứt."""
 
     def __init__(self, level: str, parent=None):
         super().__init__(parent)
         self._accent = QColor(accent(level))
         self.is_current = False
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
+    def focusInEvent(self, e):
+        super().focusInEvent(e)
+        self.update()
+
+    def focusOutEvent(self, e):
+        super().focusOutEvent(e)
+        self.update()
 
     def set_current(self, on: bool) -> None:
         if on != self.is_current:
@@ -46,8 +76,9 @@ class _LevelCard(CardWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(self._accent)
         painter.drawRoundedRect(QRectF(4, 10, 4, self.height() - 20), 2, 2)
-        if self.is_current:
-            painter.setPen(QPen(self._accent, 1.5))
+        if self.is_current or self.hasFocus():
+            style = Qt.PenStyle.SolidLine if self.is_current else Qt.PenStyle.DashLine
+            painter.setPen(QPen(self._accent, 1.5, style))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             r = self.borderRadius
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), r, r)
@@ -58,7 +89,7 @@ class RiskCard(_LevelCard):
     action_changed = Signal(object)
     edit_requested = Signal(object)  # màn hình rà soát mở hộp thoại sửa
 
-    def __init__(self, finding: RiskFinding, parent=None):
+    def __init__(self, finding: RiskFinding, parent=None, clause_title: str = ""):
         super().__init__(finding.risk_level, parent)
         self.finding = finding
         self.setObjectName("riskCard")
@@ -76,6 +107,11 @@ class RiskCard(_LevelCard):
         self.status_label = CaptionLabel("", self)
         head.addWidget(self.status_label)
         lay.addLayout(head)
+        self.clause_label = CaptionLabel(clause_title, self)
+        self.clause_label.setStyleSheet("color: #5F6368;")
+        self.clause_label.setWordWrap(True)
+        self.clause_label.setVisible(bool(clause_title))
+        lay.addWidget(self.clause_label)
 
         quote = BodyLabel(f"“{finding.exact_quote}”", self)
         quote.setWordWrap(True)
@@ -93,22 +129,26 @@ class RiskCard(_LevelCard):
         expl.setWordWrap(True)
         lay.addWidget(expl)
         self.details.append(expl)
-        if finding.legal_basis:
-            legal = CaptionLabel(f"Căn cứ: {finding.legal_basis}", self)
-            legal.setWordWrap(True)
-            lay.addWidget(legal)
-            self.details.append(legal)
-        self.suggestion_label = CaptionLabel("", self)
+        self.legal_label = CaptionLabel("", self)
+        self.legal_label.setWordWrap(True)
+        lay.addWidget(self.legal_label)
+        self.suggestion_label = BodyLabel("", self)
         self.suggestion_label.setWordWrap(True)
         lay.addWidget(self.suggestion_label)
 
         buttons = QHBoxLayout()
+        buttons.setSpacing(2)
+        self.copy_btn = copy_button(self.proposal, self)
+        buttons.addWidget(self.copy_btn)
         buttons.addStretch(1)
         self.accept_btn = TransparentPushButton("Chấp nhận", self)
         self.edit_btn = TransparentPushButton("Sửa", self)
         self.ignore_btn = TransparentPushButton("Bỏ qua", self)
         self.undo_btn = TransparentPushButton("Hoàn tác", self)
         self.undo_btn.setToolTip("Đưa rủi ro này về trạng thái chờ duyệt")
+        self.accept_btn.setToolTip("Đưa vào tệp Word xuất ra (phím C khi đang chọn thẻ)")
+        self.edit_btn.setToolTip("Sửa nội dung đề xuất rồi chấp nhận (phím S)")
+        self.ignore_btn.setToolTip("Không đưa vào tệp Word (phím B)")
         self.accept_btn.clicked.connect(lambda: self.set_action("ACCEPTED"))
         self.edit_btn.clicked.connect(lambda: self.edit_requested.emit(self))
         self.ignore_btn.clicked.connect(lambda: self.set_action("IGNORED"))
@@ -128,17 +168,52 @@ class RiskCard(_LevelCard):
         self.ignore_btn.setVisible(action != "IGNORED")
         for w in self.details:
             w.setVisible(action != "IGNORED")
+        legal = self.finding.legal_basis
+        self.legal_label.setText(f"Căn cứ: {legal}" if legal else "")
+        self.legal_label.setVisible(bool(legal) and action != "IGNORED")
         self._refresh_suggestion()
 
-    def _refresh_suggestion(self) -> None:
-        text = (
-            self.finding.final_text
-            if self.finding.user_action == "EDITED"
-            else self.finding.suggested_text
+    def proposal(self) -> str | None:
+        edited = self.finding.user_action == "EDITED"
+        return self.finding.final_text if edited else self.finding.suggested_text
+
+    def update_finding(self, finding: RiskFinding) -> None:
+        """Phát hiện trùng vừa được gộp vào: mức và căn cứ có thể đổi, lựa chọn của người dùng giữ
+        nguyên."""
+        self.finding = self.finding.model_copy(
+            update={"risk_level": finding.risk_level, "legal_basis": finding.legal_basis}
         )
+        self._accent = QColor(accent(finding.risk_level))
+        self.level_label.setText(f"● {RISK_TEXT[finding.risk_level]}")
+        self.level_label.setStyleSheet(f"color: {accent(finding.risk_level)};")
+        self._refresh_state()
+        self.update()
+
+    def keyPressEvent(self, e: QKeyEvent):
+        key = e.key()
+        if e.modifiers() not in (
+            Qt.KeyboardModifier.NoModifier,
+            Qt.KeyboardModifier.KeypadModifier,
+        ):
+            super().keyPressEvent(e)
+        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.selected.emit(self.finding)
+        elif key == Qt.Key.Key_C and self.finding.user_action != "ACCEPTED":
+            self.set_action("ACCEPTED")
+        elif key == Qt.Key.Key_S:
+            self.edit_requested.emit(self)
+        elif key == Qt.Key.Key_B and self.finding.user_action != "IGNORED":
+            self.set_action("IGNORED")
+        else:
+            super().keyPressEvent(e)
+
+    def _refresh_suggestion(self) -> None:
+        text = self.proposal()
         prefix = "Nội dung đã sửa" if self.finding.user_action == "EDITED" else "Đề xuất"
         self.suggestion_label.setText(f"{prefix}: {text}" if text else "")
-        self.suggestion_label.setVisible(bool(text) and self.finding.user_action != "IGNORED")
+        shown = bool(text) and self.finding.user_action != "IGNORED"
+        self.suggestion_label.setVisible(shown)
+        self.copy_btn.setVisible(shown)
 
     def set_action(self, action: str, final_text: str | None = None) -> None:
         update = {"user_action": action, "final_text": final_text if action == "EDITED" else None}
@@ -165,9 +240,11 @@ class MissingCard(_LevelCard):
         reason.setWordWrap(True)
         lay.addWidget(reason)
         if missing.template_text:
-            t = CaptionLabel(f"Gợi ý bổ sung: {missing.template_text}", self)
+            t = BodyLabel(f"Gợi ý bổ sung: {missing.template_text}", self)
             t.setWordWrap(True)
             lay.addWidget(t)
+            self.copy_btn = copy_button(lambda: missing.template_text, self)
+            lay.addWidget(self.copy_btn, 0, Qt.AlignmentFlag.AlignLeft)
 
 
 class RiskPanel(QWidget):
@@ -177,8 +254,9 @@ class RiskPanel(QWidget):
 
     FILTERS: ClassVar[dict[str, str]] = {
         "all": "Tất cả",
+        "PENDING": "Chưa duyệt",
         "HIGH": "Cao",
-        "MEDIUM": "Trung bình",
+        "MEDIUM": "TB",
         "LOW": "Thấp",
         "MISSING": "Thiếu",
     }
@@ -189,19 +267,26 @@ class RiskPanel(QWidget):
         self._cards: list[RiskCard] = []
         self._missing_cards: list[MissingCard] = []
         self._filter = "all"
+        self.clause_titles: dict[str, str] = {}  # mã điều khoản -> tiêu đề, hiện trên thẻ
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(8, 0, 0, 0)
+        state = QHBoxLayout()
         self.summary = StrongBodyLabel("Chưa có kết quả", self)
-        self.summary.setWordWrap(True)
-        lay.addWidget(self.summary)
+        state.addWidget(self.summary)
         self.review_state = CaptionLabel("", self)
-        self.review_state.setVisible(False)
-        lay.addWidget(self.review_state)
+        state.addWidget(self.review_state, 1)
+        self.next_btn = PushButton(FluentIcon.DOWN, "Chưa duyệt kế tiếp", self)
+        self.next_btn.setToolTip("Chọn rủi ro chưa duyệt tiếp theo và cuộn tới đoạn đó (F8)")
+        self.next_btn.clicked.connect(self.select_next_pending)
+        state.addWidget(self.next_btn)
+        lay.addLayout(state)
         self.filter_bar = SegmentedWidget(self)
         for key, text in self.FILTERS.items():
             self.filter_bar.addItem(key, text, onClick=lambda k=key: self.set_filter(k))
         self.filter_bar.setCurrentItem("all")
+        self.filter_bar.widget("MEDIUM").setToolTip("Mức trung bình")
+        self.filter_bar.widget("MISSING").setToolTip("Điều khoản nên có mà hợp đồng không có")
         lay.addWidget(self.filter_bar)
         self.empty_label = BodyLabel(EMPTY_TEXT, self)
         self.empty_label.setWordWrap(True)
@@ -231,22 +316,38 @@ class RiskPanel(QWidget):
         self._update_summary()
 
     def add_finding(self, finding: RiskFinding) -> RiskCard:
-        card = RiskCard(finding, self._host)
+        """Thêm thẻ; mã đã có thì cập nhật thẻ đó (phát hiện trùng được gộp thêm)."""
+        for card in self._cards:
+            if card.finding.finding_id == finding.finding_id:
+                card.update_finding(finding)
+                self._place(card)
+                return card
+        card = RiskCard(finding, self._host, self.clause_titles.get(finding.clause_id, ""))
         card.selected.connect(self._on_card_selected)
         card.action_changed.connect(self.finding_changed)
         card.action_changed.connect(lambda _f: self._update_summary())
         card.edit_requested.connect(self.edit_requested)
-        # giữ thứ tự: mức cao trước, cùng mức thì theo thứ tự xuất hiện
-        index = sum(
-            1
-            for c in self._cards
-            if RISK_ORDER[c.finding.risk_level] <= RISK_ORDER[finding.risk_level]
-        )
+        self._place(card)
+        return card
+
+    def _place(self, card: RiskCard) -> None:
+        """Giữ thứ tự: mức cao trước, cùng mức thì theo thứ tự xuất hiện."""
+        if card in self._cards:
+            self._cards.remove(card)
+            self._list.removeWidget(card)
+        order = RISK_ORDER[card.finding.risk_level]
+        index = sum(1 for c in self._cards if RISK_ORDER[c.finding.risk_level] <= order)
         self._cards.insert(index, card)
         self._list.insertWidget(index, card)
-        card.setVisible(self._filter in ("all", finding.risk_level))
+        card.setVisible(self._matches(card))
         self._update_summary()
-        return card
+
+    def _matches(self, card: RiskCard) -> bool:
+        f = card.finding
+        if self._filter == "PENDING":
+            # thẻ đang chọn vẫn hiện sau khi duyệt để còn kịp hoàn tác
+            return f.user_action == "PENDING" or card.is_current
+        return self._filter in ("all", f.risk_level)
 
     def set_missing(self, missing: list[MissingClause]) -> None:
         for card in self._missing_cards:
@@ -272,6 +373,22 @@ class RiskPanel(QWidget):
         self._mark_current(finding.finding_id)
         self.finding_selected.emit(finding)
 
+    def select_next_pending(self) -> RiskCard | None:
+        """Chọn rủi ro chưa duyệt kế tiếp sau thẻ đang chọn (hết danh sách thì quay lại đầu)."""
+        at = next((i for i, c in enumerate(self._cards) if c.is_current), -1)
+        order = self._cards[at + 1 :] + self._cards[: at + 1]
+        # ưu tiên mức đang lọc
+        waiting = [c for c in order if c.finding.user_action == "PENDING"]
+        card = next((c for c in waiting if not c.isHidden()), waiting[0] if waiting else None)
+        if card is None:
+            return None
+        self.select(card.finding.finding_id)
+        if self._filter == "PENDING":
+            self.set_filter("PENDING")
+        card.setFocus(Qt.FocusReason.OtherFocusReason)
+        self.finding_selected.emit(card.finding)
+        return card
+
     def _mark_current(self, finding_id: str) -> RiskCard | None:
         current = None
         for c in self._cards:
@@ -294,7 +411,7 @@ class RiskPanel(QWidget):
     def set_filter(self, key: str) -> None:
         self._filter = key
         for c in self._cards:
-            c.setVisible(key in ("all", c.finding.risk_level))
+            c.setVisible(self._matches(c))
         for m in self._missing_cards:
             m.setVisible(key in ("all", "MISSING"))
         self._update_empty()
@@ -312,21 +429,21 @@ class RiskPanel(QWidget):
         counts = {lv: 0 for lv in ("HIGH", "MEDIUM", "LOW")}
         for c in self._cards:
             counts[c.finding.risk_level] += 1
-        numbers = {**counts, "MISSING": len(self._missing_cards)}
+        pending = sum(c.finding.user_action == "PENDING" for c in self._cards)
+        numbers = {**counts, "MISSING": len(self._missing_cards), "PENDING": pending}
         for key, text in self.FILTERS.items():
             n = numbers.get(key, 0)
             self.filter_bar.setItemText(key, f"{text} ({n})" if n else text)
         self.review_state.setVisible(bool(self._cards))
+        self.next_btn.setVisible(bool(self._cards))
+        self.next_btn.setEnabled(pending > 0)
         if self._cards:
-            done = sum(c.finding.user_action != "PENDING" for c in self._cards)
-            self.review_state.setText(f"Đã duyệt {done}/{len(self._cards)}")
+            done = len(self._cards) - pending
+            self.review_state.setText(f"· Đã duyệt {done}/{len(self._cards)}")
         if not self._cards and not self._missing_cards:
             self.summary.setText("Chưa có kết quả")
             return
-        text = (
-            f"{len(self._cards)} rủi ro · Cao {counts['HIGH']} · "
-            f"Trung bình {counts['MEDIUM']} · Thấp {counts['LOW']}"
-        )
+        text = f"{len(self._cards)} rủi ro"  # số theo từng mức đã nằm trên thanh lọc
         if self._missing_cards:
             text += f" · Thiếu {len(self._missing_cards)} điều khoản"
         self.summary.setText(text)

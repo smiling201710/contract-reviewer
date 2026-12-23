@@ -24,6 +24,7 @@ có thì là hôm nay). Dùng khi căn cứ pháp lý của ngưỡng bị sửa
 
 Mọi loại kiểm tra cũng nhận ``commercial_only`` (chỉ hợp đồng thương mại) và ``exclude_types``
 (danh sách loại hợp đồng không áp dụng, vd quy tắc Chung không đúng với hợp đồng lao động).
+``prompt_context: false``: code đã kiểm đủ, không đưa quy tắc vào ngữ cảnh của mô hình.
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ from cr_shared.schemas import ClauseItem, ContractMeta, MissingClause, Paragraph
 from rapidfuzz import fuzz
 
 from ..knowledge import PlaybookRule, law_date
+from .ai_instructions import find_ai_instructions
 from .vn_numbers import NumberWordsError, parse_vn_number, words_to_number
 
 _ARTICLE_TITLE = re.compile(r"^(?:Điều|ĐIỀU|Article|ARTICLE)\s+(\d+)\b")
@@ -134,6 +136,7 @@ class RuleEngine:
             if not self.applies_on(rule, day):
                 continue
             handler(rule, ctx, out)
+        out.findings += find_ai_instructions(ctx.body())
         for i, f in enumerate(out.findings, start=1):
             out.findings[i - 1] = f.model_copy(update={"finding_id": f"r{i:03d}"})
         return out

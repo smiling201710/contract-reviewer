@@ -101,7 +101,7 @@ def test_settings_health_check_failure(window, qtbot):
 
 def test_playbook_view_toggle_edit_import_export(window, qtbot, ctx, tmp_path):
     p = window.playbook
-    assert p.selector.count() == 5 and p.table.rowCount() == 11
+    assert p.selector.count() == 5 and p.table.rowCount() == 12
     item = p.table.item(3, 0)  # PENALTY
     item.setCheckState(Qt.CheckState.Unchecked)
     assert not ctx.playbooks.list()[0].rules[3].enabled

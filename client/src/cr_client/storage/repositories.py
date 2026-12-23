@@ -365,6 +365,7 @@ class SessionSummary:
     created_at: datetime
     counts: dict[str, int]
     backend: str
+    reviewed: int = 0  # số rủi ro người dùng đã chấp nhận, sửa hoặc bỏ qua
 
 
 @dataclass(frozen=True)
@@ -468,6 +469,21 @@ class SessionRepo:
             for f in findings:
                 s.add(_finding_to_row(session_id, f))
 
+    def upsert_findings(self, session_id: int, findings: Iterable[RiskFinding]) -> None:
+        """Thêm phát hiện; mã đã có (vừa gộp thêm bản trùng) thì chỉ cập nhật mức và căn cứ."""
+        with self.sessions.begin() as s:
+            for f in findings:
+                row = s.scalar(
+                    select(RiskFindingRow).where(
+                        RiskFindingRow.session_id == session_id,
+                        RiskFindingRow.finding_id == f.finding_id,
+                    )
+                )
+                if row is None:
+                    s.add(_finding_to_row(session_id, f))
+                else:
+                    row.risk_level, row.legal_basis = f.risk_level, f.legal_basis
+
     def update_action(
         self, session_id: int, finding_id: str, action: str, final_text: str | None
     ) -> None:
@@ -519,6 +535,13 @@ class SessionRepo:
                 .order_by(ReviewSessionRow.id.desc())
                 .limit(limit)
             )
+            reviewed = dict(
+                s.execute(
+                    select(RiskFindingRow.session_id, func.count())
+                    .where(RiskFindingRow.user_action != "PENDING")
+                    .group_by(RiskFindingRow.session_id)
+                ).all()
+            )
             return [
                 SessionSummary(
                     id=r.id,
@@ -529,6 +552,7 @@ class SessionRepo:
                     created_at=r.created_at,
                     counts=dict(r.risk_summary_json or {}),
                     backend=r.backend,
+                    reviewed=reviewed.get(r.id, 0),
                 )
                 for r in rows
             ]

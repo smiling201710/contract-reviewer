@@ -46,14 +46,25 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, Send, interrupt
 from pydantic import BaseModel, ConfigDict
 
-from ..knowledge import LawArticle, Playbook, PlaybookRule, law_date, select_playbook
+from ..knowledge import (
+    LawArticle,
+    Playbook,
+    PlaybookRule,
+    law_date,
+    prompt_rules,
+    rule_id_of,
+    select_playbook,
+)
 from ..rules import RuleEngine, detect_signed_on
 from .checkpoint import make_serializer
 from .host_client import HostClient, HostError, HostUnauthorized, HostVersionMismatch
-from .merger import FindingMerger
+from .law_search import EXTRA_LAW_SLOTS, full_law_index, with_extra_laws
+from .merger import FindingMerger, upsert_findings
+from .penalty_cap import drop_expired_cap
 from .rag import KnowledgeItem, Retriever, knowledge_items
 from .request_builder import (
     audit_request,
+    backend_id,
     cache_key,
     classify_request,
     guess_meta,
@@ -64,6 +75,13 @@ from .request_builder import (
 from .verifier import QuoteVerifier
 
 RULES_ONLY_MODEL = "rule-engine-only"
+TYPE_NAMES = {
+    "SERVICE": "dịch vụ",
+    "SALE": "mua bán hàng hóa",
+    "LABOR": "lao động",
+    "NDA": "bảo mật",
+    "OTHER": "loại khác",
+}
 MAX_AUDIT_ATTEMPTS = 2  # lần đầu + hỏi lại 1 lần khi trích dẫn sai
 
 
@@ -143,7 +161,7 @@ class ReviewState(TypedDict, total=False):
     classified_by_host: bool
     missing: list[MissingClause]
     playbook_version: int
-    findings: Annotated[list[RiskFinding], operator.add]
+    findings: Annotated[list[RiskFinding], upsert_findings]
     warnings: Annotated[list[str], operator.add]
     model: Annotated[str | None, _last]
     adapter_version: Annotated[str | None, _last]
@@ -157,7 +175,7 @@ class ClauseInput(TypedDict):
 
 
 class ClauseOutput(TypedDict, total=False):
-    findings: Annotated[list[RiskFinding], operator.add]
+    findings: Annotated[list[RiskFinding], upsert_findings]
     warnings: Annotated[list[str], operator.add]
     model: Annotated[str | None, _last]
     adapter_version: Annotated[str | None, _last]
@@ -207,6 +225,7 @@ class _Deps:
     verifier: QuoteVerifier
     confirm_missing: bool
     events: PipelineEvents
+    extra_laws: int = EXTRA_LAW_SLOTS
     merger: FindingMerger = field(default_factory=FindingMerger)
     health: HealthResponse | None = None
     health_checked: bool = False
@@ -246,7 +265,7 @@ class _Deps:
         health = self.health
         key = None
         if self.cache is not None and health is not None:
-            key = cache_key(request, f"{self.host.name}:{health.model}:{health.adapter_version}")
+            key = cache_key(request, backend_id(self.host.name, health))
             cached = self.cache.get(key)
             if cached is not None:
                 return InferResponse.model_validate_json(cached)
@@ -266,6 +285,8 @@ class _Deps:
                 return self._rag[1], self._rag[2], []
             _pb, rules = self.rules_for(meta.contract_type)
             items = knowledge_items(rules, self.laws, meta.contract_type, on=key[1])
+            if self.extra_laws > 0:  # lần đầu mất vài phần mười giây: không chặn vòng lặp sự kiện
+                await asyncio.to_thread(full_law_index)
             warnings: list[str] = []
             retriever, clause_vectors = Retriever(items), {}
             health = await self.ensure_health()
@@ -295,7 +316,9 @@ class _Deps:
         retriever = Retriever(items, lambda q, allowed, k: vectors.search(model, q, allowed, k))
         return retriever, clause_vectors
 
-    def to_finding(self, f: LLMFinding, clause: ClauseItem, rule_ids: set[int]) -> RiskFinding:
+    def to_finding(
+        self, f: LLMFinding, clause: ClauseItem, rules: list[PlaybookRule]
+    ) -> RiskFinding:
         v = self.verifier.locate(f.exact_quote, clause, self.paragraphs)
         return RiskFinding(
             finding_id="f000",
@@ -303,7 +326,7 @@ class _Deps:
             source="LLM",
             risk_level=f.risk_level,
             category=f.category,
-            rule_id=f.rule_id if f.rule_id in rule_ids else None,  # chặn id bịa (khóa ngoại)
+            rule_id=rule_id_of(rules, f.rule_id),  # chặn id bịa (khóa ngoại)
             exact_quote=v.matched_text if v.verified else f.exact_quote,
             span=v.span,
             match_score=v.score,
@@ -339,10 +362,14 @@ def _clause_graph(d: _Deps):
         meta = s["meta"]
         attempt = s.get("attempt", 0)
         retriever, qvecs, _w = await d.rag(meta)
-        context = [
-            i.to_context()
-            for i in retriever.search(f"{clause.title}\n{clause.text}", qvecs.get(clause.clause_id))
-        ]
+        query = f"{clause.title}\n{clause.text}"
+        context = with_extra_laws(
+            retriever.search(query, qvecs.get(clause.clause_id)),
+            query,
+            contract_type=meta.contract_type,
+            on=law_date(meta),
+            slots=d.extra_laws,
+        )
         feedback = s.get("feedback") if attempt else None
         try:
             if await d.ensure_health() is None:
@@ -370,8 +397,8 @@ def _clause_graph(d: _Deps):
             return {}
         clause = d.clauses[s["clause_id"]]
         _pb, rules = d.rules_for(s["meta"].contract_type)
-        rule_ids = {r.id for r in rules if r.id is not None}
-        checked = [d.to_finding(f, clause, rule_ids) for f in s.get("raw", [])]
+        found = [d.to_finding(f, clause, rules) for f in s.get("raw", [])]
+        checked = drop_expired_cap(found, s["meta"], d.laws)
         bad = [r.exact_quote for r in checked if r.span is None]
         update: dict = {"checked": checked, "feedback": retry_feedback(bad) if bad else None}
         if s["attempt"] == 1:
@@ -418,7 +445,7 @@ def build_review_graph(d: _Deps) -> StateGraph:
             raise  # cấu hình sai: báo người dùng sửa, không âm thầm chạy thiếu
         except HostError as exc:
             d.health = None
-            msg = f"Không dùng được máy chủ suy luận ({exc}). Chỉ có kết quả của luật cứng."
+            msg = f"Chưa có đánh giá của AI, chỉ có kết quả của quy tắc cố định (luật cứng). {exc}"
             ev.on_warning(msg)
             return {"host_ok": False, "warnings": [msg]}
         return {"host_ok": True}
@@ -481,7 +508,8 @@ def build_review_graph(d: _Deps) -> StateGraph:
             elif meta.contract_type != guess.contract_type:
                 reasons.append(
                     f"Mô hình và nhận diện theo tiêu đề không khớp "
-                    f"({meta.contract_type} ≠ {guess.contract_type})."
+                    f"(mô hình: {TYPE_NAMES[meta.contract_type]}; "
+                    f"tiêu đề: {TYPE_NAMES[guess.contract_type]})."
                 )
             ask_type = bool(reasons)
         ask_party = s.get("our_party") is None
@@ -623,15 +651,18 @@ class ReviewPipeline:
         limit: int = 2,  # khớp OLLAMA_NUM_PARALLEL=2 trên máy chủ (kế hoạch, mục rủi ro VRAM)
         verifier: QuoteVerifier | None = None,
         confirm_missing: bool = True,
+        # số điều luật ngoài bộ trích lục được thêm cho mỗi điều khoản; 0 = chỉ dùng bộ trích lục
+        extra_laws: int = EXTRA_LAW_SLOTS,
     ):
         self.host = host
-        self.playbooks = list(playbooks)
+        self.playbooks = prompt_rules(list(playbooks))
         self.laws = list(laws)
         self.vectors = vectors
         self.cache = cache
         self.limit = limit
         self.verifier = verifier or QuoteVerifier()
         self.confirm_missing = confirm_missing
+        self.extra_laws = extra_laws
 
     def _deps(self, events: PipelineEvents | None) -> _Deps:
         return _Deps(
@@ -644,6 +675,7 @@ class ReviewPipeline:
             verifier=self.verifier,
             confirm_missing=self.confirm_missing,
             events=events or PipelineEvents(),
+            extra_laws=self.extra_laws,
         )
 
     @staticmethod

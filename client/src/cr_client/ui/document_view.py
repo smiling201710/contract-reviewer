@@ -134,7 +134,7 @@ class DocumentView(QTextEdit):
         fmt.setBorderBrush(QBrush(QColor("#C4C8CE")))
         fmt.setTopMargin(4)
         fmt.setBottomMargin(6)
-        fmt.setWidth(QTextLength(QTextLength.Type.PercentageLength, 100))
+        fmt.setWidth(QTextLength(QTextLength.Type.PercentageLength, 99))
         table = cursor.insertTable(rows, cols, fmt)
         for (r, c), paras in sorted(cells.items()):
             cell = table.cellAt(r, c).firstCursorPosition()

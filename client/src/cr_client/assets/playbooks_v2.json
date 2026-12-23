@@ -1,0 +1,339 @@
+{
+  "format": "contract-reviewer/playbooks@1",
+  "note": "Playbook mẫu của đồ án (quan điểm doanh nghiệp hư cấu). Ngưỡng nằm trong params, sửa được trong màn hình Playbook.",
+  "playbooks": [
+    {
+      "name": "Chung",
+      "contract_type": "OTHER",
+      "description": "Áp dụng cho mọi loại hợp đồng; được gộp thêm vào Playbook riêng của từng loại.",
+      "rules": [
+        {
+          "category": "AMOUNT_WORDS",
+          "rule_title": "Số tiền bằng số và bằng chữ",
+          "standard_position": "Số tiền bằng số phải khớp với số tiền bằng chữ.",
+          "severity_default": "HIGH",
+          "check_type": "RULE",
+          "params": {"check": "amount_words"}
+        },
+        {
+          "category": "CROSS_REFERENCE",
+          "rule_title": "Tham chiếu điều khoản",
+          "standard_position": "Mọi tham chiếu \"Điều n\" phải trỏ tới điều khoản có trong hợp đồng.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "cross_reference"}
+        },
+        {
+          "category": "PARTY_NAME",
+          "rule_title": "Tên các bên thống nhất",
+          "standard_position": "Tên doanh nghiệp nhắc trong hợp đồng phải trùng với tên các bên ở phần mở đầu.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "party_names", "min_similarity": 85}
+        },
+        {
+          "category": "PENALTY",
+          "rule_title": "Mức phạt vi phạm",
+          "standard_position": "Với hợp đồng thương mại giao kết trước 01/01/2028, tổng mức phạt không vượt quá 8% giá trị phần nghĩa vụ bị vi phạm.",
+          "fallback_position": "Mức phạt không vượt quá 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 301 Luật Thương mại 2005 (bãi bỏ từ 01/01/2028 theo Luật 27/2026/QH16)",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "pattern": "phạt(?:(?!bồi thường|hoàn trả|đặt cọc|tạm ứng)[^.;\\n\\d%]){0,60}?\\s(\\d+(?:[.,]\\d+)?)\\s*(?:\\([^)\\n]{1,40}\\)\\s*)?(?:%|phần trăm)(?!\\s*(?:/|một|mỗi|trên)?\\s*(?:năm|tháng|tuần|ngày)\\b)(?:\\s+giá trị[^.;\\n]{0,40})?", "max": 8, "unit": "%", "commercial_only": true, "valid_until": "2027-12-31"}
+        },
+        {
+          "category": "AUTO_RENEWAL",
+          "rule_title": "Tự động gia hạn",
+          "standard_position": "Không chấp nhận tự động gia hạn; gia hạn phải được hai bên đồng ý bằng văn bản.",
+          "fallback_position": "Hợp đồng chỉ được gia hạn khi hai bên đồng ý bằng văn bản trước ngày hết hạn ít nhất 30 ngày.",
+          "severity_default": "HIGH",
+          "check_type": "RULE",
+          "params": {"check": "keywords", "patterns": ["(?<!không )(?<!không được )(?:tự động|đương nhiên|mặc nhiên)(?: được)? (?:gia hạn|kéo dài)(?: thêm \\d+ (?:\\([^)\\n]{1,40}\\) )?(?:ngày|tháng|năm))?"]}
+        },
+        {
+          "category": "TERMINATION",
+          "rule_title": "Đơn phương chấm dứt",
+          "standard_position": "Quyền đơn phương chấm dứt phải áp dụng cho cả hai bên, có căn cứ và thời hạn báo trước.",
+          "fallback_position": "Mỗi bên được đơn phương chấm dứt khi bên kia vi phạm nghiêm trọng, với thông báo bằng văn bản trước ít nhất 30 ngày.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 428 Bộ luật Dân sự 2015",
+          "check_type": "RULE",
+          "params": {"check": "keywords", "patterns": ["đơn phương chấm dứt hợp đồng(?: mà không cần báo trước)?", "chấm dứt hợp đồng(?: này)? (?:bất cứ|bất kỳ) (?:lúc|khi) nào(?: mà không cần [^.;,\\n]{1,40})?"], "unless_all": ["(?:mỗi bên|các bên|hai bên|một trong hai bên|bất kỳ bên nào|bên nào)[^.;\\n]{0,80}chấm dứt", "^(?!.*(?:không (?:cần|phải)|mà không)[^.;\\n]{0,20}(?:báo trước|thông báo)).*(?:báo trước|thông báo[^.;\\n]{0,60}trước)"], "exclude_types": ["LABOR"]}
+        },
+        {
+          "category": "LIABILITY",
+          "rule_title": "Loại trừ trách nhiệm",
+          "standard_position": "Không chấp nhận điều khoản loại trừ toàn bộ trách nhiệm của đối tác; chỉ chấp nhận giới hạn trách nhiệm có mức trần rõ ràng.",
+          "fallback_position": "Trách nhiệm bồi thường của mỗi bên không vượt quá tổng giá trị hợp đồng, trừ trường hợp cố ý.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 302 Luật Thương mại 2005",
+          "check_type": "RULE",
+          "params": {"check": "keywords", "patterns": ["không chịu (?:bất kỳ |bất cứ |mọi )?trách nhiệm[^.;\\n]{0,40}", "được miễn (?:trừ )?(?:mọi|toàn bộ) trách nhiệm[^.;\\n]{0,40}"], "unless_all": ["(?:do|vì|khi|trong trường hợp|bởi)[^.;\\n]{0,40}bất khả kháng"]}
+        },
+        {
+          "category": "LATE_PAYMENT",
+          "rule_title": "Lãi chậm thanh toán",
+          "standard_position": "Bên chậm thanh toán phải trả lãi trên số tiền chậm trả tương ứng với thời gian chậm trả; mức lãi phải ghi rõ trong hợp đồng.",
+          "fallback_position": "Lãi chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 306 Luật Thương mại 2005; Điều 357 Bộ luật Dân sự 2015",
+          "check_type": "LLM"
+        },
+        {
+          "category": "CONFIDENTIALITY",
+          "rule_title": "Bảo mật thông tin",
+          "standard_position": "Nghĩa vụ bảo mật kéo dài ít nhất 02 năm sau khi chấm dứt hợp đồng và có định nghĩa rõ thông tin mật.",
+          "fallback_position": "Nghĩa vụ bảo mật kéo dài ít nhất 01 năm sau khi chấm dứt.",
+          "severity_default": "MEDIUM",
+          "check_type": "LLM"
+        },
+        {
+          "category": "INTELLECTUAL_PROPERTY",
+          "rule_title": "Chuyển nhượng quyền nhân thân của tác giả",
+          "standard_position": "Không ghi chuyển nhượng quyền nhân thân của tác giả, trừ quyền công bố tác phẩm; chỉ chuyển nhượng các quyền tài sản.",
+          "fallback_position": "Bên nhận chuyển nhượng được hưởng toàn bộ quyền tài sản và quyền công bố đối với tác phẩm; các quyền nhân thân khác vẫn thuộc về tác giả.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 45 Luật Sở hữu trí tuệ 2005",
+          "check_type": "RULE",
+          "params": {"check": "keywords", "patterns": ["(?<!không )(?<!không được )chuyển (?:nhượng|giao)[^.;,\\n]{0,40}quyền nhân thân"], "unless_all": ["trừ[^.;\\n]{0,20}quyền nhân thân|không[^.;\\n]{0,30}chuyển (?:nhượng|giao)[^.;\\n]{0,40}quyền nhân thân"]}
+        },
+        {
+          "category": "INTELLECTUAL_PROPERTY",
+          "rule_title": "Quyền sở hữu trí tuệ",
+          "standard_position": "Hợp đồng có tạo ra hoặc sử dụng tài sản trí tuệ phải ghi rõ ai sở hữu kết quả, tài sản trí tuệ có sẵn của mỗi bên, phạm vi, thời hạn, lãnh thổ được sử dụng; không hạn chế bất hợp lý quyền của bên được chuyển quyền.",
+          "fallback_position": "Quyền tài sản đối với kết quả công việc thuộc về bên đặt hàng kể từ khi thanh toán đủ; mỗi bên giữ quyền đối với tài sản trí tuệ có sẵn của mình.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 39, Điều 144 Luật Sở hữu trí tuệ 2005",
+          "check_type": "LLM"
+        }
+      ]
+    },
+    {
+      "name": "Hợp đồng dịch vụ",
+      "contract_type": "SERVICE",
+      "description": "Doanh nghiệp là bên thuê dịch vụ.",
+      "rules": [
+        {
+          "category": "PAYMENT",
+          "rule_title": "Thời hạn thanh toán",
+          "standard_position": "Thanh toán trong vòng 30 ngày kể từ ngày nhận hóa đơn hợp lệ.",
+          "fallback_position": "Thanh toán trong vòng 30 ngày kể từ ngày nhận được hóa đơn hợp lệ.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "pattern": "(?:trong (?:vòng|thời hạn)|thời hạn thanh toán(?: là|:)?|thanh toán sau|chậm nhất(?: là| sau| trong)?)\\s+(?:tối đa\\s+)?(?P<value>\\d+)\\s*(?:\\([^)\\n]{1,40}\\)\\s*)?(?P<unit>ngày|tuần|tháng)\\b", "unit_factors": {"ngày": 1, "tuần": 7, "tháng": 30}, "max": 30, "unit": " ngày", "scope": "thanh toán"}
+        },
+        {
+          "category": "FORCE_MAJEURE",
+          "rule_title": "Bất khả kháng",
+          "standard_position": "Hợp đồng có điều khoản bất khả kháng: định nghĩa sự kiện, nghĩa vụ thông báo và hệ quả.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 156 Bộ luật Dân sự 2015; Điều 294 Luật Thương mại 2005",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["bất khả kháng"]}
+        },
+        {
+          "category": "DISPUTE",
+          "rule_title": "Giải quyết tranh chấp",
+          "standard_position": "Hợp đồng quy định cơ quan giải quyết tranh chấp (Tòa án hoặc Trọng tài thương mại) và luật áp dụng.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["tranh chấp"]}
+        },
+        {
+          "category": "ACCEPTANCE",
+          "rule_title": "Nghiệm thu",
+          "standard_position": "Nghiệm thu bằng biên bản, có tiêu chí và thời hạn rõ ràng; chỉ thanh toán đợt cuối sau nghiệm thu.",
+          "severity_default": "LOW",
+          "check_type": "LLM"
+        },
+        {
+          "category": "INTELLECTUAL_PROPERTY",
+          "rule_title": "Quyền đối với kết quả dịch vụ",
+          "standard_position": "Quyền sở hữu trí tuệ đối với kết quả dịch vụ thuộc về bên thuê dịch vụ (Bên A).",
+          "fallback_position": "Bên B sở hữu kết quả dịch vụ nhưng cấp cho Bên A quyền sử dụng không thời hạn, không trả thêm phí, được sửa đổi và chuyển giao cho bên thứ ba.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 39 Luật Sở hữu trí tuệ 2005",
+          "check_type": "RULE",
+          "params": {"check": "keywords", "patterns": ["quyền (?:sở hữu trí tuệ|tác giả|sở hữu)[^.;\\n]{0,120}?thuộc (?:về |quyền )?(?:sở hữu )?(?:của |về )?(?:riêng )?(?:Bên B|bên cung cấp|nhà cung cấp)\\b"], "unless_all": ["có sẵn|có trước|có từ trước|trước (?:ngày|khi) (?:ký|giao kết|hợp đồng)"]}
+        }
+      ]
+    },
+    {
+      "name": "Hợp đồng mua bán hàng hóa",
+      "contract_type": "SALE",
+      "description": "Doanh nghiệp là bên mua.",
+      "rules": [
+        {
+          "category": "PAYMENT",
+          "rule_title": "Thời hạn thanh toán",
+          "standard_position": "Thanh toán trong vòng 45 ngày sau khi nhận đủ hàng và chứng từ.",
+          "fallback_position": "Thanh toán trong vòng 45 ngày sau khi nhận hàng và chứng từ hợp lệ.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "pattern": "(?:trong (?:vòng|thời hạn)|thời hạn thanh toán(?: là|:)?|thanh toán sau|chậm nhất(?: là| sau| trong)?)\\s+(?:tối đa\\s+)?(?P<value>\\d+)\\s*(?:\\([^)\\n]{1,40}\\)\\s*)?(?P<unit>ngày|tuần|tháng)\\b", "unit_factors": {"ngày": 1, "tuần": 7, "tháng": 30}, "max": 45, "unit": " ngày", "scope": "thanh toán"}
+        },
+        {
+          "category": "WARRANTY",
+          "rule_title": "Bảo hành",
+          "standard_position": "Hợp đồng có điều khoản bảo hành: thời hạn, phạm vi và trách nhiệm của bên bán.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["bảo hành"]}
+        },
+        {
+          "category": "FORCE_MAJEURE",
+          "rule_title": "Bất khả kháng",
+          "standard_position": "Hợp đồng có điều khoản bất khả kháng: định nghĩa sự kiện, nghĩa vụ thông báo và hệ quả.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 156 Bộ luật Dân sự 2015; Điều 294 Luật Thương mại 2005",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["bất khả kháng"]}
+        },
+        {
+          "category": "DISPUTE",
+          "rule_title": "Giải quyết tranh chấp",
+          "standard_position": "Hợp đồng quy định cơ quan giải quyết tranh chấp (Tòa án hoặc Trọng tài thương mại) và luật áp dụng.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["tranh chấp"]}
+        },
+        {
+          "category": "DELIVERY",
+          "rule_title": "Giao hàng và chuyển rủi ro",
+          "standard_position": "Ghi rõ thời điểm chuyển rủi ro và chuyển quyền sở hữu; bên bán chịu rủi ro tới khi giao hàng tại địa điểm của bên mua.",
+          "severity_default": "LOW",
+          "check_type": "LLM"
+        }
+      ]
+    },
+    {
+      "name": "Hợp đồng lao động",
+      "contract_type": "LABOR",
+      "description": "Doanh nghiệp là người sử dụng lao động; kiểm tra tuân thủ Bộ luật Lao động 2019.",
+      "rules": [
+        {
+          "category": "PROBATION",
+          "rule_title": "Thời gian thử việc",
+          "standard_position": "Thời gian thử việc không quá 60 ngày với công việc cần trình độ từ cao đẳng trở lên (không quá 180 ngày với người quản lý doanh nghiệp; 30 ngày với trình độ trung cấp; 06 ngày làm việc với công việc khác).",
+          "fallback_position": "Thời gian thử việc: 60 ngày.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 25 Bộ luật Lao động 2019",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "patterns": ["thử việc(?:(?!hợp đồng|lương)[^.;,\\n\\d]){0,40}?(?P<value>\\d+)\\s*(?:\\([^)\\n]{1,40}\\)\\s*)?(?P<unit>ngày|tuần|tháng)\\b", "(?P<value>\\d+)\\s*(?:\\([^)\\n]{1,40}\\)\\s*)?(?P<unit>ngày|tuần|tháng) thử việc"], "unit_factors": {"ngày": 1, "tuần": 7, "tháng": 30}, "max": 60, "unit": " ngày"}
+        },
+        {
+          "category": "PROBATION_SALARY",
+          "rule_title": "Lương thử việc",
+          "standard_position": "Tiền lương thử việc ít nhất bằng 85% mức lương của công việc đó.",
+          "fallback_position": "Tiền lương thử việc bằng 85% mức lương chính thức.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 26 Bộ luật Lao động 2019",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "patterns": ["lương\\s+(?:[^.;\\n%]{0,30}?\\s)?thử việc[^.;\\n\\d]{0,40}?(\\d+(?:[.,]\\d+)?)\\s*(?:\\([^)\\n]{1,40}\\)\\s*)?%", "thử việc[^.;\\n\\d]{0,40}?(\\d+(?:[.,]\\d+)?)\\s*(?:\\([^)\\n]{1,40}\\)\\s*)?%\\s*(?:mức |tiền )?lương"], "min": 85, "unit": "%"}
+        },
+        {
+          "category": "WORKING_HOURS",
+          "rule_title": "Thời giờ làm việc",
+          "standard_position": "Thời giờ làm việc bình thường không quá 08 giờ/ngày và không quá 48 giờ/tuần.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 105 Bộ luật Lao động 2019",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "patterns": ["(\\d+)\\s*(?:\\([^)\\n]{1,40}\\)\\s*)?giờ\\s*(?:/|một|mỗi|trong|trên)?\\s*(?:0?1|một)?\\s*tuần", "tuần[^.;,\\n\\d]{0,20}?(\\d+)\\s*(?:\\([^)\\n]{1,40}\\)\\s*)?giờ(?!\\s*(?:/|một|mỗi|trong|trên)?\\s*(?:0?1|một)?\\s*(?:ngày|tháng|năm))"], "max": 48, "unit": " giờ/tuần"}
+        },
+        {
+          "category": "SOCIAL_INSURANCE",
+          "rule_title": "Bảo hiểm xã hội",
+          "standard_position": "Hợp đồng ghi rõ chế độ bảo hiểm xã hội, bảo hiểm y tế và bảo hiểm thất nghiệp.",
+          "severity_default": "HIGH",
+          "legal_basis": "Điều 21 Bộ luật Lao động 2019",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["bảo hiểm xã hội", "bhxh"]}
+        },
+        {
+          "category": "LABOR_TERMINATION",
+          "rule_title": "Căn cứ đơn phương chấm dứt của người sử dụng lao động",
+          "standard_position": "Chỉ đơn phương chấm dứt theo các căn cứ luật định, ví dụ người lao động tự ý bỏ việc không có lý do chính đáng từ 05 ngày làm việc liên tục trở lên.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 36 Bộ luật Lao động 2019",
+          "check_type": "LLM"
+        },
+        {
+          "category": "TERMINATION",
+          "rule_title": "Đơn phương chấm dứt hợp đồng lao động",
+          "standard_position": "Người sử dụng lao động chỉ được đơn phương chấm dứt trong các trường hợp luật định và phải báo trước đúng thời hạn.",
+          "fallback_position": "Người sử dụng lao động được đơn phương chấm dứt hợp đồng lao động trong các trường hợp và theo thời hạn báo trước quy định tại Điều 36 Bộ luật Lao động.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 36 Bộ luật Lao động 2019",
+          "check_type": "RULE",
+          "params": {"check": "keywords", "patterns": ["đơn phương chấm dứt hợp đồng(?: lao động)?(?: mà không cần báo trước)?", "chấm dứt hợp đồng(?: lao động)?(?: này)? (?:bất cứ|bất kỳ) (?:lúc|khi) nào(?: mà không cần [^.;,\\n]{1,40})?"], "unless_all": ["(?:theo|quy định tại|quy định của)[^.;\\n]{0,40}(?:Bộ luật Lao động|pháp luật)", "^(?!.*(?:không (?:cần|phải)|mà không)[^.;\\n]{0,20}(?:báo trước|thông báo)).*(?:báo trước|thông báo[^.;\\n]{0,60}trước)"]}
+        }
+      ]
+    },
+    {
+      "name": "Thỏa thuận bảo mật (NDA)",
+      "contract_type": "NDA",
+      "description": "Doanh nghiệp là bên cung cấp thông tin mật.",
+      "rules": [
+        {
+          "category": "CONFIDENTIALITY",
+          "rule_title": "Thời hạn bảo mật",
+          "standard_position": "Nghĩa vụ bảo mật kéo dài ít nhất 02 năm (24 tháng).",
+          "fallback_position": "Nghĩa vụ bảo mật có hiệu lực trong 02 năm kể từ ngày thỏa thuận chấm dứt; riêng bí mật kinh doanh thì tới khi thông tin không còn là bí mật.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "number_limit", "pattern": "(?<!thỏa thuận )(?<!thoả thuận )(?<!hợp đồng )(?:bảo mật|bí mật)[^.;\\n\\d]{0,160}?(?P<value>\\d+)\\s*(?:\\([^)\\n]{1,40}\\)\\s*)?(?P<unit>tháng|năm)\\b(?!\\s+\\d{4})", "unit_factors": {"tháng": 1, "năm": 12}, "min": 24, "unit": " tháng"}
+        },
+        {
+          "category": "CONFIDENTIALITY_SCOPE",
+          "rule_title": "Định nghĩa thông tin mật",
+          "standard_position": "“Thông tin mật” là thông tin do Bên tiết lộ cung cấp bằng văn bản, dữ liệu điện tử hoặc lời nói, được đánh dấu mật hoặc theo tính chất phải hiểu là mật.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 84 Luật Sở hữu trí tuệ 2005",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["“thông tin mật” là", "\"thông tin mật\" là", "thông tin mật là", "thông tin mật bao gồm", "thông tin mật gồm", "thông tin bảo mật là", "thông tin bảo mật bao gồm", "thông tin bảo mật gồm", "thông tin bí mật là", "thông tin bí mật bao gồm", "“thông tin bảo mật”", "\"thông tin bảo mật\"", "định nghĩa thông tin", "được hiểu là", "có nghĩa là"]}
+        },
+        {
+          "category": "CONFIDENTIALITY_EXCEPTION",
+          "rule_title": "Ngoại lệ của nghĩa vụ bảo mật",
+          "standard_position": "Nghĩa vụ bảo mật không áp dụng với thông tin đã công khai, đã biết hợp pháp từ trước, tự phát triển độc lập, hoặc phải cung cấp theo yêu cầu của cơ quan nhà nước có thẩm quyền.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["ngoại lệ", "không áp dụng đối với", "không áp dụng với", "không bao gồm", "không được coi là thông tin", "không phải là thông tin", "trường hợp loại trừ"]}
+        },
+        {
+          "category": "CONFIDENTIALITY_RETURN",
+          "rule_title": "Hoàn trả hoặc tiêu hủy tài liệu mật",
+          "standard_position": "Khi thỏa thuận chấm dứt hoặc khi được yêu cầu, Bên nhận hoàn trả hoặc tiêu hủy mọi tài liệu chứa thông tin mật trong vòng 15 ngày và xác nhận bằng văn bản.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["hoàn trả", "trả lại", "tiêu hủy", "tiêu huỷ", "xóa bỏ", "xoá bỏ"]}
+        },
+        {
+          "category": "BREACH_REMEDY",
+          "rule_title": "Xử lý vi phạm nghĩa vụ bảo mật",
+          "standard_position": "Bên vi phạm nghĩa vụ bảo mật phải chấm dứt ngay hành vi vi phạm và bồi thường toàn bộ thiệt hại thực tế cho bên bị vi phạm.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 387 Bộ luật Dân sự 2015; Điều 127 Luật Sở hữu trí tuệ 2005",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["bồi thường", "phạt vi phạm"]}
+        },
+        {
+          "category": "DISPUTE",
+          "rule_title": "Giải quyết tranh chấp",
+          "standard_position": "Hợp đồng quy định cơ quan giải quyết tranh chấp (Tòa án hoặc Trọng tài thương mại) và luật áp dụng.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {"check": "required", "keywords": ["tranh chấp"]}
+        },
+        {
+          "category": "INTELLECTUAL_PROPERTY",
+          "rule_title": "Không chuyển quyền đối với thông tin",
+          "standard_position": "Việc cung cấp thông tin mật không chuyển giao hay cấp phép bất kỳ quyền sở hữu trí tuệ nào cho Bên nhận.",
+          "severity_default": "MEDIUM",
+          "legal_basis": "Điều 84, Điều 127 Luật Sở hữu trí tuệ 2005",
+          "check_type": "LLM"
+        }
+      ]
+    }
+  ]
+}

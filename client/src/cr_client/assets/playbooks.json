@@ -105,6 +105,33 @@
           "severity_default": "MEDIUM",
           "legal_basis": "Điều 39, Điều 144 Luật Sở hữu trí tuệ 2005",
           "check_type": "LLM"
+        },
+        {
+          "category": "ACCEPTANCE",
+          "rule_title": "Im lặng coi như nghiệm thu",
+          "standard_position": "Không chấp nhận coi im lặng là đã nghiệm thu sau thời hạn dưới 3 ngày; nghiệm thu phải lập biên bản có chữ ký hai bên.",
+          "fallback_position": "Việc nghiệm thu được lập thành biên bản có chữ ký của hai bên. Bên nhận có ít nhất 05 ngày làm việc để kiểm tra và gửi ý kiến bằng văn bản; quá thời hạn này mà không có ý kiến, bên giao phải nhắc lại bằng văn bản trước khi coi là đã nghiệm thu.",
+          "severity_default": "MEDIUM",
+          "check_type": "RULE",
+          "params": {
+            "check": "number_limit",
+            "patterns": [
+              "không (?:có|gửi|đưa ra|nêu)?\\s*(?:bất kỳ |bất cứ )?(?:văn bản |thông báo |phản hồi )?(?:ý kiến|phản hồi|trả lời|phản đối|khiếu nại|xác nhận|kiến nghị|từ chối|thông báo)[^.;\\n]{0,80}?(?P<value>\\d+)\\s*(?:\\([^)\\n]{1,30}\\)\\s*)?(?P<unit>ngày|giờ|tiếng)(?! \\w+ tháng)[^.;\\n]{0,100}?(?:(?<!không )(?<!không được )(?<!chưa )(?:được )?(?:coi|xem)(?: như)?(?: là)?|(?<!không )mặc nhiên(?: được)?(?: coi| xem)?(?: như)?(?: là)?)(?: Bên \\w+| bên \\w+)?(?: đã| đồng ý| hoàn thành)*[^.;\\n]{0,20}?(?:nghiệm thu|chấp nhận (?:toàn bộ )?(?:kết quả|sản phẩm|hàng|dịch vụ|bàn giao|khối lượng|chất lượng)|(?:đạt|đáp ứng) (?:yêu cầu|chất lượng)|bàn giao xong)",
+              "(?:trong vòng|trong thời hạn|trong|sau|quá|hết)\\s+(?:thời hạn )?(?P<value>\\d+)\\s*(?:\\([^)\\n]{1,30}\\)\\s*)?(?P<unit>ngày|giờ|tiếng)(?! \\w+ tháng)[^.;\\n]{0,120}?không (?:có|gửi|đưa ra|nêu)?\\s*(?:bất kỳ |bất cứ )?(?:văn bản |thông báo |phản hồi )?(?:ý kiến|phản hồi|trả lời|phản đối|khiếu nại|xác nhận|kiến nghị|từ chối|thông báo)[^.;\\n]{0,80}?(?:(?<!không )(?<!không được )(?<!chưa )(?:được )?(?:coi|xem)(?: như)?(?: là)?|(?<!không )mặc nhiên(?: được)?(?: coi| xem)?(?: như)?(?: là)?)(?: Bên \\w+| bên \\w+)?(?: đã| đồng ý| hoàn thành)*[^.;\\n]{0,20}?(?:nghiệm thu|chấp nhận (?:toàn bộ )?(?:kết quả|sản phẩm|hàng|dịch vụ|bàn giao|khối lượng|chất lượng)|(?:đạt|đáp ứng) (?:yêu cầu|chất lượng)|bàn giao xong)",
+              "(?:(?<!không )(?<!không được )(?<!chưa )(?:được )?(?:coi|xem)(?: như)?(?: là)?|(?<!không )mặc nhiên(?: được)?(?: coi| xem)?(?: như)?(?: là)?)(?: Bên \\w+| bên \\w+)?(?: đã| đồng ý| hoàn thành)*[^.;\\n]{0,20}?(?:nghiệm thu|chấp nhận (?:toàn bộ )?(?:kết quả|sản phẩm|hàng|dịch vụ|bàn giao|khối lượng|chất lượng)|(?:đạt|đáp ứng) (?:yêu cầu|chất lượng)|bàn giao xong)[^.;\\n]{0,80}?không (?:có|gửi|đưa ra|nêu)?\\s*(?:bất kỳ |bất cứ )?(?:văn bản |thông báo |phản hồi )?(?:ý kiến|phản hồi|trả lời|phản đối|khiếu nại|xác nhận|kiến nghị|từ chối|thông báo)[^.;\\n]{0,80}?(?P<value>\\d+)\\s*(?:\\([^)\\n]{1,30}\\)\\s*)?(?P<unit>ngày|giờ|tiếng)(?! \\w+ tháng)"
+            ],
+            "min": 3,
+            "unit": " ngày",
+            "unit_factors": {
+              "ngày": 1,
+              "giờ": 0.0416667,
+              "tiếng": 0.0416667
+            },
+            "exclude_types": [
+              "LABOR"
+            ],
+            "prompt_context": false
+          }
         }
       ]
     },

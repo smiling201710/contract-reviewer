@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..context import AppContext
-from ..knowledge import Playbook, PlaybookRule
+from ..knowledge import GENERAL_TYPE, Playbook, PlaybookRule
 from ..services import PlaybookError
 from .fluent import (
     CaptionLabel,
@@ -34,7 +34,7 @@ from .fluent import (
     SubtitleLabel,
     TableWidget,
 )
-from .style import CATEGORY_TEXT, CONTRACT_TYPE_TEXT, RISK_TEXT
+from .style import CATEGORY_TEXT, CONTRACT_TYPE_TEXT, RISK_TEXT, SOURCE_TEXT
 
 COLUMNS = ["Bật", "Nhóm", "Quy tắc", "Mức", "Kiểm bằng", "Điều kiện"]
 
@@ -84,15 +84,17 @@ class RuleDialog(MessageBoxBase):
         self.severity.setCurrentIndex(list(RISK_TEXT).index(rule.severity_default))
         self.legal = LineEdit(self)
         self.legal.setText(rule.legal_basis or "")
+        self.legal.setCursorPosition(0)  # câu dài thì hiện phần đầu
+        self.legal.setToolTip(rule.legal_basis or "")
         self.params = PlainTextEdit(self)
         self.params.setPlainText(json.dumps(rule.params, ensure_ascii=False, indent=1))
         for w in (self.standard, self.fallback, self.params):
             w.setFixedHeight(72)
         form.addRow("Quan điểm chuẩn", self.standard)
-        form.addRow("Có thể chấp nhận", self.fallback)
+        form.addRow("Có thể chấp nhận\n(dùng làm đề xuất)", self.fallback)
         form.addRow("Mức mặc định", self.severity)
         form.addRow("Căn cứ", self.legal)
-        form.addRow("Tham số (JSON)", self.params)
+        form.addRow("Tham số kỹ thuật\n(JSON)", self.params)
         self.viewLayout.addLayout(form)
         self.widget.setMinimumWidth(620)
         self.yesButton.setText("Lưu")
@@ -136,12 +138,16 @@ class PlaybookView(QWidget):
         self.export_btn = PushButton(FluentIcon.SHARE, "Xuất JSON", self)
         self.import_btn = PushButton(FluentIcon.DOWNLOAD, "Nhập JSON", self)
         self.reset_btn = PushButton(FluentIcon.RETURN, "Khôi phục mặc định", self)
-        for b in (self.export_btn, self.import_btn, self.reset_btn):
+        self.edit_btn = PushButton(FluentIcon.EDIT, "Sửa", self)
+        self.edit_btn.setToolTip("Sửa quy tắc đang chọn (hoặc nhấp đúp vào dòng)")
+        self.edit_btn.setEnabled(False)
+        for b in (self.edit_btn, self.export_btn, self.import_btn, self.reset_btn):
             bar.addWidget(b)
         root.addLayout(bar)
         note = CaptionLabel(
-            "“Luật cứng” kiểm theo điều kiện cố định; “Mô hình” do AI đánh giá. "
-            "Playbook “Chung” áp dụng cho mọi loại hợp đồng. Nhấp đúp vào quy tắc để sửa.",
+            "“Quy tắc cố định” do ứng dụng tự kiểm theo điều kiện ghi sẵn, luôn cho cùng kết quả; "
+            "“AI đánh giá” do mô hình đối chiếu với quan điểm chuẩn. Playbook “Chung” áp dụng cho "
+            "mọi loại hợp đồng.",
             self,
         )
         note.setWordWrap(True)
@@ -153,12 +159,17 @@ class PlaybookView(QWidget):
         self.table.verticalHeader().hide()
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         root.addWidget(self.table, 1)
 
         self.selector.currentIndexChanged.connect(lambda _i: self._fill_table())
         self.table.itemChanged.connect(self._on_item_changed)
         self.table.cellDoubleClicked.connect(lambda r, _c: self.edit_row(r))
+        self.table.itemSelectionChanged.connect(self._update_edit_btn)
+        self.edit_btn.clicked.connect(lambda: self.edit_row(self.table.currentRow()))
         self.export_btn.clicked.connect(self._export)
         self.import_btn.clicked.connect(self._import)
         self.reset_btn.clicked.connect(self._ask_reset)
@@ -166,7 +177,7 @@ class PlaybookView(QWidget):
 
     def _notify(self, kind: str, title: str, content: str) -> None:
         getattr(InfoBar, kind)(
-            title, content, duration=5000, position=InfoBarPosition.TOP_RIGHT, parent=self.window()
+            title, content, duration=5000, position=InfoBarPosition.BOTTOM_LEFT, parent=self
         )
 
     def reload(self, keep: int | None = None) -> None:
@@ -175,7 +186,9 @@ class PlaybookView(QWidget):
         self.selector.blockSignals(True)
         self.selector.clear()
         for pb in self.playbooks:
-            self.selector.addItem(f"{pb.name} ({CONTRACT_TYPE_TEXT[pb.contract_type]})")
+            kind = CONTRACT_TYPE_TEXT[pb.contract_type]
+            known = pb.contract_type == GENERAL_TYPE or kind.lower() in pb.name.lower()
+            self.selector.addItem(pb.name if known else f"{pb.name} ({kind})")
         self.selector.setCurrentIndex(min(current, len(self.playbooks) - 1))
         self.selector.blockSignals(False)
         self._fill_table()
@@ -203,8 +216,8 @@ class PlaybookView(QWidget):
                     CATEGORY_TEXT.get(rule.category, rule.category),
                     rule.rule_title,
                     RISK_TEXT[rule.severity_default],
-                    "Luật cứng" if rule.check_type == "RULE" else "Mô hình",
-                    describe_params(rule),
+                    SOURCE_TEXT[rule.check_type],
+                    describe_params(rule) or f"So với: {rule.standard_position}",
                 ]
                 for c, v in enumerate(values, start=1):
                     cell = QTableWidgetItem(v)
@@ -213,8 +226,11 @@ class PlaybookView(QWidget):
                     else:
                         cell.setToolTip(rule.standard_position)
                     self.table.setItem(r, c, cell)
-            self.table.resizeColumnsToContents()
         self._loading = False
+        self._update_edit_btn()
+
+    def _update_edit_btn(self) -> None:
+        self.edit_btn.setEnabled(bool(self.table.selectedItems()))
 
     def _rule_at(self, row: int) -> PlaybookRule | None:
         pb = self.current_playbook()

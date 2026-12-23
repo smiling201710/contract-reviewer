@@ -18,7 +18,8 @@ uv run contract-reviewer tests\fixtures\contracts\hd_dich_vu.docx
 
 Trong ứng dụng: **Mở hợp đồng** → (tùy chọn chọn loại HĐ / bên mình) → **Phân tích** (có thể
 **Hủy**) → bấm thẻ rủi ro để nhảy tới đoạn văn → **Chấp nhận / Sửa / Bỏ qua** → **Xuất Word** (file
-mới có comment, file gốc không bị sửa). Các trang khác: **Lịch sử** (mở lại phiên cũ), **Playbook**
+mới có comment, gồm cả các điều khoản còn thiếu; file gốc không bị sửa). Phím tắt: `F8` sang rủi ro
+chưa duyệt kế tiếp; trên thẻ: `C` chấp nhận, `S` sửa, `B` bỏ qua. Các trang khác: **Lịch sử** (mở lại phiên cũ), **Playbook**
 (bật/tắt, sửa ngưỡng, nhập/xuất JSON), **Cài đặt** (máy chủ suy luận, token, số luồng).
 
 Mặc định ứng dụng dùng máy chủ giả chạy ngay bên trong. Để thử qua HTTP như máy chủ thật:
@@ -47,8 +48,20 @@ Máy chủ chạy trên chính máy có RTX 3060 12 GB. Hai cách chạy:
 ```bash
 bash host/scripts/make_certs.sh                 # CA nội bộ + chứng chỉ máy chủ (host/docker/secrets/)
 uv run python -m cr_host.tokens --file host/docker/secrets/tokens.txt add desktop-01   # in token 1 lần
-docker compose -f host/docker/compose.yaml up -d   # mặc định: ct-qwen35-9b-v1 (fine-tune)
+docker compose -f host/docker/compose.yaml up -d   # mặc định: ct-qwen35-9b-v2 (fine-tune)
 ```
+
+**Quay về mô hình v1** (vẫn còn trong Ollama), chạy trong PowerShell ở thư mục `contract-reviewer`:
+
+```powershell
+$env:CR_MODEL = "ct-qwen35-9b-v1"; $env:CR_ADAPTER_VERSION = "v1"
+docker compose -f host/docker/compose.yaml up -d --wait gateway   # chỉ tạo lại gateway
+```
+
+Quay lại v2: `Remove-Item Env:CR_MODEL, Env:CR_ADAPTER_VERSION` rồi chạy lại lệnh `docker compose` trên.
+Hai biến chỉ có tác dụng trong cửa sổ đó; muốn đổi hẳn thì sửa giá trị mặc định trong
+`host/docker/compose.yaml`. Ứng dụng không phải cài đặt lại: bộ nhớ đệm câu trả lời tách theo mô
+hình nên hợp đồng đã phân tích bằng bản này sẽ được phân tích mới khi dùng bản kia.
 
 **B. Không Docker (đang dùng để phát triển/đánh giá):** Ollama Windows 0.40.25 (đã kiểm SHA-256 và
 chữ ký) chỉ nghe `127.0.0.1`, gateway chạy bằng Python:
@@ -57,7 +70,7 @@ chữ ký) chỉ nghe `127.0.0.1`, gateway chạy bằng Python:
 OLLAMA_MODELS=host/models/ollama OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 \
   OLLAMA_NUM_PARALLEL=2 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 ollama serve
 CR_TOKENS_FILE=host/docker/secrets/tokens.txt CR_TLS_CERT=host/docker/secrets/server.crt \
-  CR_TLS_KEY=host/docker/secrets/server.key CR_MODEL=ct-qwen35-9b-v1 CR_ADAPTER_VERSION=v1 uv run python -m cr_host
+  CR_TLS_KEY=host/docker/secrets/server.key CR_MODEL=ct-qwen35-9b-v2 CR_ADAPTER_VERSION=v2 uv run python -m cr_host
 ```
 
 Trong ứng dụng: Cài đặt → địa chỉ `https://127.0.0.1:8443`, chứng chỉ CA `host/docker/secrets/ca.crt`,
@@ -69,6 +82,7 @@ token vừa tạo (lưu trong Windows Credential Manager). Mô hình nằm ở `
 
 ```bash
 uv run python tools/build_law_articles.py --check   # so nguyên văn điều luật với CSDL quốc gia
+uv run python tools/build_law_full.py --sources <thư mục> --check  # đối chiếu toàn văn 4 luật (xem đầu tệp)
 uv run python tools/make_dataset.py                 # data/eval (30 HĐ có nhãn) + data/sft (≈2.200 mẫu)
 uv run python tools/eval.py --fake                  # kiểm công cụ đánh giá, không cần GPU
 uv run python tools/eval.py --ca host/docker/secrets/ca.crt --client-id <id> --token-file <tệp> \
@@ -78,8 +92,8 @@ uv run python tools/eval.py --ca host/docker/secrets/ca.crt --client-id <id> --t
 Fine-tune QLoRA trong container (mạng tắt khi huấn luyện): xem đầu tệp
 `host/finetune/compose.yaml` (tải trọng số theo SHA commit → `train_qlora.py` → `export_ollama.py`
 gộp LoRA + GGUF bf16 → `llama-quantize` Q4_K_M → `ollama create`), rồi chạy lại `tools/eval.py`
-với `CR_MODEL` mới để so với mô hình nền. Bản đã huấn luyện `ct-qwen35-9b-v1`: F1 0,52 → 0,94 trên
-30 HĐ đánh giá (`reports/finetuned_qwen35_v1_p3.json`, chi tiết ở `docs/modules.md`).
+với `CR_MODEL` mới để so với mô hình nền. Bản đang dùng `ct-qwen35-9b-v2`:
+F1 0,80 trên 30 HĐ lối viết khác (`data/eval_v2`), v1 chỉ 0,51 (chi tiết ở `docs/modules.md`).
 
 ## Đóng gói
 

@@ -220,8 +220,11 @@ def test_export_from_ui_respects_ignored_cards(view, qtbot, ctx, tmp_path):
     assert view.risk_panel.findings()[0].user_action == "IGNORED"
     assert len(view.document_view.extraSelections()) == 6  # rủi ro đã bỏ qua không còn tô
     out = tmp_path / "ra_soat.docx"
-    assert view.export_to(out) == 6
-    assert len(list(docx.Document(str(out)).comments)) == 6
+    assert view.export_to(out) == 8  # 6 rủi ro + 2 điều khoản thiếu
+    comments = [c.text for c in docx.Document(str(out)).comments]
+    assert len(comments) == 8
+    assert sum(c.startswith("[Rủi ro ") for c in comments) == 6
+    assert "[Thiếu điều khoản · Rủi ro TRUNG BÌNH] Bất khả kháng" in comments[0]
 
 
 def test_filter_risk_level_and_missing(view, qtbot, ctx):

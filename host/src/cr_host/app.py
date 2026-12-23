@@ -204,6 +204,7 @@ def create_app(settings: Settings | None = None, ollama: Ollama | None = None) -
             api_version=API_VERSION,
             model=s.model,
             adapter_version=s.adapter_version,
+            prompt_version=PROMPT_VERSION,
             embed_model=s.embed_model,
             gpu_ok=gpu_ok,
             queue_size=limiter().size,

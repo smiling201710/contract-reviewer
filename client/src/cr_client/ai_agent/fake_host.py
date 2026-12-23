@@ -163,6 +163,7 @@ class FakeHostClient:
         return HealthResponse(
             api_version=API_VERSION,
             model=FAKE_MODEL,
+            prompt_version=FAKE_PROMPT_VERSION,
             embed_model=FAKE_EMBED_MODEL,
             gpu_ok=True,
             queue_size=0,

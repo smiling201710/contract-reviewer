@@ -8,7 +8,7 @@ from cr_client.document_engine import (
     export_findings,
     parse_docx,
 )
-from cr_shared.schemas import RiskFinding, Span
+from cr_shared.schemas import MissingClause, RiskFinding, Span
 from docx.oxml.ns import qn
 
 from tests.conftest import contract
@@ -139,3 +139,46 @@ def test_export_errors(tmp_path):
             [CommentRequest(Span(paragraph_id="p0011", start=0, end=500), "x")],
             tmp_path / "b.docx",
         )
+
+
+def test_missing_clauses_are_exported_with_level_and_suggestion(tmp_path):
+    src, out = contract("hd_dich_vu"), tmp_path / "out.docx"
+    doc = parse_docx(src)
+    missing = [
+        MissingClause(category="DISPUTE", reason="Không thấy mục tranh chấp.", risk_level="LOW"),
+        MissingClause(
+            category="FORCE_MAJEURE",
+            reason="Không thấy điều khoản bất khả kháng.",
+            risk_level="HIGH",
+            template_text="Hai bên được miễn trách nhiệm khi có sự kiện bất khả kháng.",
+        ),
+    ]
+    first = doc.paragraphs[0]
+    quote = Span(
+        paragraph_id=first.paragraph_id, start=0, end=8
+    )  # chồng lên đoạn đặt comment chung
+    finding = RiskFinding(
+        finding_id="f001",
+        clause_id="c00",
+        source="LLM",
+        risk_level="LOW",
+        category="OTHER",
+        exact_quote=first.text[:8],
+        span=quote,
+        explanation="x",
+        user_action="ACCEPTED",
+    )
+    names = {"FORCE_MAJEURE": "Bất khả kháng"}
+    n = export_findings(src, [finding], out, missing=missing, category_names=names)
+    assert n == 3
+    comments = [c.text for c in docx.Document(str(out)).comments]
+    assert comments[0] == (
+        "[Thiếu điều khoản · Rủi ro CAO] Bất khả kháng\n"
+        "Không thấy điều khoản bất khả kháng.\n"
+        "Gợi ý bổ sung: Hai bên được miễn trách nhiệm khi có sự kiện bất khả kháng."
+    )
+    assert comments[1] == ("[Thiếu điều khoản · Rủi ro THẤP] DISPUTE\nKhông thấy mục tranh chấp.")
+    anchors = anchored_texts(out)
+    assert anchors["0"] == anchors["1"] == first.text and anchors["2"] == first.text[:8]
+    # nội dung hợp đồng không đổi
+    assert [p.text for p in parse_docx(out).paragraphs] == [p.text for p in doc.paragraphs]

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import html
+import re
 
-from PySide6.QtCore import QUrl, Signal
+from PySide6.QtCore import QTimer, QUrl, Signal
 from PySide6.QtWidgets import QHBoxLayout, QTextBrowser, QVBoxLayout, QWidget
 
 from ..ai_agent.qa_agent import Citation, QAAnswer
-from .fluent import CaptionLabel, FluentIcon, LineEdit, PrimaryPushButton
+from .fluent import CaptionLabel, FluentIcon, LineEdit, PrimaryPushButton, PushButton
 from .style import TOOL_TEXT
 
 USER_BG = "#E8F1FB"
@@ -24,6 +25,9 @@ SUGGESTIONS = (
 )
 
 
+_CLAUSE_REF = re.compile(r"\[(c\d{2,3})\]")
+
+
 def _short(text: str, n: int = 80) -> str:
     return text if len(text) <= n else text[: max(text.rfind(" ", 0, n), n // 2)] + "…"
 
@@ -31,6 +35,7 @@ def _short(text: str, n: int = 80) -> str:
 class ChatPanel(QWidget):
     send_requested = Signal(str)
     citation_clicked = Signal(object)  # Citation
+    cancel_requested = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -38,14 +43,26 @@ class ChatPanel(QWidget):
         self._citations: list[Citation] = []
         self._html: list[str] = []
         self.waiting_question: str | None = None
+        self.clause_titles: dict[str, str] = {}  # "c03" -> "Điều 3. Thanh toán"
+        self._seconds = 0
+        self._clock = QTimer(self)
+        self._clock.setInterval(1000)
+        self._clock.timeout.connect(self._tick)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(8, 0, 0, 0)
         self.view = QTextBrowser(self)
         self.view.setOpenLinks(False)
         self.view.setObjectName("chatView")
+        font = self.view.font()
+        font.setPixelSize(14)  # bằng cỡ chữ trên thẻ rủi ro
+        self.view.setFont(font)
         self.view.setStyleSheet(
             "#chatView{background:#FFFFFF;border:1px solid #D9DCE1;border-radius:6px}"
+        )
+        self.view.setPlaceholderText(
+            "Hỏi bằng tiếng Việt về hợp đồng đang mở, ví dụ: “Thời hạn thanh toán là bao lâu?”.\n"
+            "Trợ lý tra trong hợp đồng, Playbook và điều luật rồi trả lời kèm trích dẫn."
         )
         self.view.anchorClicked.connect(self._on_anchor)
         lay.addWidget(self.view, 1)
@@ -60,6 +77,11 @@ class ChatPanel(QWidget):
         self.send_btn.clicked.connect(self._send)
         row.addWidget(self.input, 1)
         row.addWidget(self.send_btn)
+        self.cancel_btn = PushButton(FluentIcon.CANCEL, "Dừng", self)
+        self.cancel_btn.setToolTip("Dừng câu hỏi đang chạy")
+        self.cancel_btn.clicked.connect(self.cancel_requested)
+        self.cancel_btn.setVisible(False)
+        row.addWidget(self.cancel_btn)
         lay.addLayout(row)
         self.set_available(False, "Phân tích hợp đồng (hoặc mở phiên trong Lịch sử) để hỏi đáp.")
 
@@ -76,7 +98,20 @@ class ChatPanel(QWidget):
     def set_busy(self, busy: bool) -> None:
         self.input.setEnabled(not busy)
         self.send_btn.setEnabled(not busy)
-        self.status.setText("Agent đang tra cứu…" if busy else READY)
+        self.send_btn.setVisible(not busy)
+        self.cancel_btn.setVisible(busy)
+        self.cancel_btn.setEnabled(busy)
+        self._seconds = 0
+        if busy:
+            self._clock.start()
+            self.status.setText("Trợ lý đang tra cứu…")
+        else:
+            self._clock.stop()
+            self.status.setText(READY)
+
+    def _tick(self) -> None:
+        self._seconds += 1
+        self.status.setText(f"Trợ lý đang tra cứu… {self._seconds} giây")
 
     def clear(self) -> None:
         self._citations.clear()
@@ -112,21 +147,35 @@ class ChatPanel(QWidget):
 
     def add_agent_question(self, text: str) -> None:
         self.waiting_question = text
-        self._bubble("Agent hỏi lại", html.escape(text), ASK_BG)
-        self.status.setText("Agent cần thêm thông tin: trả lời trong ô bên dưới.")
+        self._bubble("Trợ lý hỏi lại", html.escape(text), ASK_BG)
+        self.status.setText("Trợ lý cần thêm thông tin: trả lời trong ô bên dưới.")
 
     def add_error(self, text: str) -> None:
         self._bubble("Lỗi", html.escape(text), "#FDE2E1")
 
+    def add_note(self, text: str) -> None:
+        self._bubble("Đã dừng", html.escape(text), AGENT_BG)
+
+    def _named(self, text: str) -> str:
+        """Mã điều khoản nội bộ "[c03]" → tên điều khoản trong hợp đồng."""
+        return _CLAUSE_REF.sub(lambda m: f"[{self._title(m.group(1))}]", text)
+
+    def _title(self, clause_id: str) -> str:
+        return self.clause_titles.get(clause_id) or clause_id
+
     def add_answer(self, answer: QAAnswer) -> None:
         self.waiting_question = None
-        body = html.escape(answer.text)
+        body = html.escape(self._named(answer.text)).replace("\n", "<br>")
         links = []
         for c in answer.citations:
             n = len(self._citations)
             self._citations.append(c)
             if c.span is not None:
-                label = f"“{html.escape(_short(c.quote))}”" if c.quote else c.clause_id or ""
+                label = (
+                    f"“{html.escape(_short(c.quote))}”"
+                    if c.quote
+                    else html.escape(self._title(c.clause_id or ""))
+                )
                 links.append(f'<a href="cite:{n}">[{len(links) + 1}] {label}</a>')
             elif c.quote:
                 links.append(
@@ -134,15 +183,22 @@ class ChatPanel(QWidget):
                     f"“{html.escape(_short(c.quote))}”</span>"
                 )
             elif c.clause_id:
-                links.append(f'<a href="cite:{n}">[{len(links) + 1}] {c.clause_id}</a>')
+                label = html.escape(self._title(c.clause_id))
+                links.append(f'<a href="cite:{n}">[{len(links) + 1}] {label}</a>')
         if links:
             body += "<br><small>" + "<br>".join(links) + "</small>"
+        if answer.partial:
+            body += (
+                '<br><span style="color:#A15C00">⚠ Trợ lý chưa đọc hết phần liên quan: '
+                f"{html.escape('; '.join(answer.partial))}. Hãy hỏi cụ thể hơn hoặc tự đọc "
+                "phần còn lại.</span>"
+            )
         if answer.tools:
             body += (
                 f'<br><small style="color:#5F6368">{answer.steps} bước tra cứu: '
                 f"{html.escape(', '.join(TOOL_TEXT.get(t, t) for t in answer.tools))}</small>"
             )
-        self._bubble("Agent", body, ASK_BG if answer.gave_up else AGENT_BG)
+        self._bubble("Trợ lý", body, ASK_BG if answer.gave_up else AGENT_BG)
 
     def add_stored(self, role: str, content: str, citations: list[dict]) -> None:
         if role == "user":

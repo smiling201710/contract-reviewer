@@ -33,6 +33,15 @@ Lưu ý: CI chưa chạy trên GitHub vì repo chưa có remote/commit; khi push
 | Hủy dừng ≤ 1 s | `test_cancel_stops_within_one_second_and_is_saved` (hủy task asyncio qua `call_soon_threadsafe`; phiên lưu trạng thái CANCELLED) |
 | Không sửa widget từ luồng phụ | Cùng test: mọi lần thêm thẻ rủi ro đều chạy trên luồng chính. Đã sửa một lỗi thật: nối signal của worker vào `lambda` thành *direct connection* và chạy trên luồng phụ → đổi sang `@Slot` của `ReviewView` (queued) |
 
+### Duyệt kết quả (23/12/2026)
+
+| Hành vi | Kiểm chứng (`tests/ui/test_review_flow.py`) |
+|---|---|
+| Kết quả chưa đầy đủ (máy chủ tắt) có dải cảnh báo ở lại màn hình, kể cả khi mở lại từ Lịch sử | `test_offline_result_is_marked_incomplete_even_after_reopening` |
+| `F8` sang rủi ro chưa duyệt; `C`/`S`/`B` trên thẻ; bộ lọc "Chưa duyệt"; thẻ ghi tên điều khoản, chép được đề xuất | `test_next_pending_walks_through_all_risks`, `test_pending_filter_hides_reviewed_cards`, `test_card_shows_clause_and_copies_suggestion` |
+| Hỏi trước khi phân tích lại nếu đã duyệt một phần (kết quả cũ vẫn ở Lịch sử) | `test_reanalysis_asks_before_dropping_reviewed_list` |
+| Dừng được câu hỏi đang chạy; báo khi trợ lý chưa đọc hết điều khoản dài | `test_question_can_be_stopped`, `test_answer_names_clauses_and_tells_what_was_not_read` |
+
 ## Module 3 — Xử lý tài liệu
 
 | Tiêu chí | Kết quả |
@@ -69,6 +78,18 @@ kiểm chứng trích dẫn → trả lời; tối đa 8 bước, 120 s, chưa �
 | Rule engine, RAG, verifier, HttpHostClient | như trước: `test_rules.py`, `test_agent_parts.py`, `test_host_client.py`, `tests/integration/test_http_host.py` |
 | Mô hình thật | `tools/eval.py` qua gateway TLS tới Ollama 0.40.25 trên RTX 3060 (xem Module 8) |
 
+### Chất lượng kết quả (23/12/2026)
+
+| Hành vi | Chi tiết (`tests/unit/test_review_quality.py`, `test_long_clause_qa.py`) |
+|---|---|
+| Im lặng coi như nghiệm thu | Quy tắc cố định trong Playbook "Chung": báo khi thời hạn **dưới 3 ngày** (`min` sửa được); không áp dụng cho HĐ lao động; không đưa vào prompt |
+| Trần phạt 8% sau 01/01/2028 | Bỏ nhận định "vượt 8%" của AI khi HĐ ký từ ngày Điều 301 LTM hết hiệu lực; giữ nếu chưa rõ ngày ký hoặc là vấn đề phạt khác (`penalty_cap.py`) |
+| Gộp trùng | Cùng nhóm, cùng điều khoản, trích dẫn chồng nhau: giữ mức cao nhất và mọi căn cứ (`merger.py`). Câu lặp ở điều khoản khác vẫn báo riêng |
+| Câu ra lệnh cho AI trong hợp đồng | Luôn cảnh báo mức Cao kèm trích dẫn; chỉ thêm, không thay hay ẩn phát hiện khác (`rules/ai_instructions.py`) |
+| Số hiệu quy tắc trong prompt | Cố định như lúc fine-tune, không theo id trong CSDL (`prompt_rules`). Đo được ở `data/eval_ip`: lệch số thì sót 5/47 rủi ro, cố định thì sót 1/47 |
+| Hỏi đáp trên điều khoản dài | Điều khoản dài được đọc theo phần, lịch sử được cắt cho vừa `num_ctx` 8192; phần chưa đọc được báo cho người dùng. Trước khi nhận câu trả lời, client tự tìm nếu mô hình chưa tra gì, đọc điều khớp nhất, đọc nốt phần còn lại và đọc điều khoản được gọi tên trong câu hỏi |
+| Cache kết quả AI | Khóa gồm phiên bản prompt do `/v1/health` trả về; máy chủ cũ không trả thì khóa cũ vẫn dùng được. Cập nhật ứng dụng và gateway cùng lúc: ứng dụng cũ từ chối trường mới |
+
 ## Module 5 — Lưu trữ
 
 | Tiêu chí | Kiểm chứng (`tests/unit/test_storage.py`, `test_services.py`, `tests/ui/test_screens.py`) |
@@ -77,7 +98,7 @@ kiểm chứng trích dẫn → trả lời; tối đa 8 bước, 120 s, chưa �
 | SQLite an toàn khi dùng từ luồng worker | WAL, `busy_timeout`, `foreign_keys=ON`; sqlite-vec nạp ở mỗi kết nối (`test_pragmas_and_sqlite_vec_loaded`) |
 | Lịch sử rà soát: lưu ngay, mở lại không cần file gốc | Mỗi phát hiện/hành động được ghi ngay khi xảy ra; `test_review_service_persists_and_reopens_without_original` xóa file gốc rồi mở lại + xuất Word từ bản sao lưu; `test_history_lists_and_reopens_session` trên UI |
 | Phiên bị tắt ngang | Lần mở sau đánh dấu FAILED (`test_interrupted_sessions_are_marked_failed`) |
-| Playbook chỉnh được, có phiên bản | 4 playbook mặc định (Chung, Dịch vụ, Mua bán, Lao động — 23 quy tắc); bật/tắt, sửa tham số, thêm/xóa đều tăng version; xuất/nhập JSON có kiểm tra, nhập lỗi không mất dữ liệu; khôi phục mặc định (`test_playbook_view_toggle_edit_import_export`: tắt quy tắc PHẠT thì lần phân tích sau không còn báo) |
+| Playbook chỉnh được, có phiên bản | 5 playbook mặc định (Chung, Dịch vụ, Mua bán, Lao động, Bảo mật — 35 quy tắc); bật/tắt, sửa tham số, thêm/xóa đều tăng version; xuất/nhập JSON có kiểm tra, nhập lỗi không mất dữ liệu; khôi phục mặc định (`test_playbook_view_toggle_edit_import_export`: tắt quy tắc PHẠT thì lần phân tích sau không còn báo) |
 | Vector store | `knowledge_embeddings` + `vec_distance_cosine`; chỉ embed lại mục có nội dung thay đổi (`test_vector_index_knn_and_staleness`) |
 | Bảo mật | Token máy chủ lưu trong Windows Credential Manager (keyring), **không** nằm trong SQLite (`test_settings_roundtrip_and_token_in_secret_store`) |
 
@@ -88,7 +109,8 @@ biến môi trường `CR_DATA_DIR`.
 
 | Tiêu chí | Kết quả |
 |---|---|
-| Điều luật là nguyên văn, có nguồn chính thức | 15 điều (LTM 2005, BLDS 2015, BLLĐ 2019) tách từ CSDL quốc gia về VBPL của Bộ Tư pháp bằng `tools/build_law_articles.py` (kiểm số hiệu và tiêu đề từng điều); mỗi điều có `source_url`, `checked_on`, `note`. Hết nhãn "TÓM TẮT/UNVERIFIED" |
+| Điều luật là nguyên văn, có nguồn chính thức | Toàn văn 4 luật (1.473 điều, `law_full.json`, `tools/build_law_full.py`) để tra cứu và bổ sung ngữ cảnh; 24 điều trích lục dùng cho RAG tách từ CSDL quốc gia về VBPL của Bộ Tư pháp bằng `tools/build_law_articles.py` (kiểm số hiệu và tiêu đề từng điều); mỗi điều có `source_url`, `checked_on`, `note`. Hết nhãn "TÓM TẮT/UNVERIFIED" |
+| Toàn văn trong RAG và tra cứu | `ai_agent/law_search.py` (chỉ BM25, không đưa vào CSDL hay embedding): có thể thêm điều luật khớp rõ cho mỗi điều khoản, không bao giờ bỏ quy tắc Playbook. Phần thêm này **mặc định tắt** (`EXTRA_LAW_SLOTS = 0`): đo với mô hình v1, mức 2 không tìm thêm được rủi ro, báo thừa nhiều hơn và lệch căn cứ pháp lý (`reports/finetuned_qwen35_v1_p3*law2.json`); đo lại bằng `tools/eval.py --extra-laws 2`. `lookup_law` tra được theo số điều. Màn hình "Điều luật". `tests/unit/test_full_laws.py`, `tests/ui/test_law_view.py` |
 | Hiệu lực theo thời gian | Đọc văn bản có chữ ký của **Luật 27/2026/QH16**: Chương VII LTM (chế tài, gồm Điều 301 – trần phạt 8%) bị bãi bỏ từ 01/01/2028; HĐ ký trước đó vẫn áp dụng luật cũ. Thêm `ContractMeta.signed_on` (đọc từ "Hôm nay, ngày … tháng … năm …", bỏ qua ngày trong "Căn cứ…", ngày sinh, ngày cấp), `LawArticle.effective_to`, tham số `valid_from/valid_until` của quy tắc; RAG và rule engine chọn luật theo ngày giao kết. Migration `0003`. `tests/unit/test_law_validity.py` (19 test) |
 | Dữ liệu tổng hợp có nhãn | `tools/make_dataset.py`: ngân hàng điều khoản an toàn/rủi ro cho 3 loại HĐ (16 nhóm rủi ro, điều khoản bắt buộc bị bỏ, câu lệnh chèn nhắm vào AI, 20% HĐ ký từ 2028). 30 HĐ đánh giá (.docx + `labels.jsonl`) |
 | Dữ liệu fine-tune | 400 HĐ khác seed → 2.239 mẫu SFT (2.113 AUDIT_CLAUSE, 126 CLASSIFY; giữ 35% mẫu không rủi ro), dựng đúng đường chạy thật (segmenter → RAG → `audit_request` → `infer_messages`), tách train/val theo hợp đồng |
@@ -177,3 +199,21 @@ Vấn đề gặp khi chạy thật và cách xử lý (đã sửa trong mã):
 Báo thừa còn lại tập trung ở REFERENCE và SALARY (5 mỗi nhóm). Lưu ý khi đọc số: bộ đánh giá sinh
 cùng bộ sinh với dữ liệu huấn luyện (khác seed, khác hợp đồng), nên đây là kết quả *trong phân
 phối*; cần thử thêm trên hợp đồng thật trước khi kết luận về chất lượng ngoài phân phối.
+
+### Mô hình đang dùng: `ct-qwen35-9b-v2` (23/12/2026)
+
+Huấn luyện lại trên dữ liệu nhiều lối viết hơn; mặc định trong `host/docker/compose.yaml`. v1 vẫn giữ
+trong Ollama, cách quay về ở README. Đo cùng prompt p3, cùng luật cứng, không thêm điều luật
+(`reports/finetuned_qwen35_v{1,2}_p3_{evalv2,ip,rules2}.json`); mỗi ô: đúng/thừa/sót · F1:
+
+| Bộ 30 HĐ | v1 | v2 |
+|---|---|---|
+| `data/eval_v2` (lối viết khác) | 48/24/67 · 0,51 | 93/26/22 · 0,80 |
+| `data/eval_ip` (sở hữu trí tuệ, bảo mật) | 42/0/5 · 0,94 | 47/0/0 · 1,00 |
+| `data/eval` (bộ cũ) | 82/0/0 · 1,00 | 79/2/3 · 0,97 |
+
+Đo lại v2 sau đợt sửa chức năng 23/12/2026 (`*_ui2.json`), không tính cảnh báo "câu ra lệnh cho AI"
+(đúng nhưng bộ nhãn chưa có nhóm này: 13, 1 và 5 cảnh báo): 93/25/22 · 0,80; 46/0/1 · 0,99; 82/0/0 ·
+1,00. `*_ui1.json` là lần đo khi số hiệu quy tắc còn bị lệch.
+
+Các bộ này đều là hợp đồng tổng hợp, chưa có số đo trên hợp đồng thật.

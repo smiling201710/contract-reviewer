@@ -5,7 +5,7 @@ UI không gọi lxml, SQL hay mô hình trực tiếp.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -42,6 +42,13 @@ class LoadedDocument:
     @property
     def warnings(self) -> list[str]:
         return self.parsed.warnings
+
+    def clause_titles(self) -> dict[str, str]:
+        """Mã điều khoản → tiêu đề để hiện cho người dùng."""
+        return {
+            c.clause_id: "Phần mở đầu" if c.clause_id == "c00" else (c.title or c.clause_id)
+            for c in self.clauses
+        }
 
     def heading_ids(self) -> set[str]:
         """Đoạn tiêu đề của từng điều khoản (không tính phần mở đầu)."""
@@ -80,9 +87,17 @@ class ReviewService:
         return folder / f"{Path(doc.name).stem}_ra_soat.docx"
 
     def export_word(
-        self, doc: LoadedDocument, findings: Iterable[RiskFinding], output: str | Path
+        self,
+        doc: LoadedDocument,
+        findings: Iterable[RiskFinding],
+        output: str | Path,
+        *,
+        missing: Iterable[MissingClause] = (),
+        category_names: Mapping[str, str] | None = None,
     ) -> int:
-        return export_findings(doc.path, findings, output)
+        return export_findings(
+            doc.path, findings, output, missing=missing, category_names=category_names
+        )
 
     # ------------------------------------------------------------------ phân tích
     def make_pipeline(self, doc: LoadedDocument | None = None) -> ReviewPipeline:
@@ -146,6 +161,8 @@ class ReviewService:
         if self.storage is None or session_id is None:
             return
         citations = [c.model_dump(mode="json") for c in answer.citations] if answer else None
+        if answer is not None and answer.partial:  # mở lại phiên vẫn thấy lời cảnh báo
+            content += f"\n\n⚠ Trợ lý chưa đọc hết phần liên quan: {'; '.join(answer.partial)}."
         self.storage.chat.add(session_id, role, content, citations)
 
     def chat_history(self, session_id: int | None) -> list[StoredChatMessage]:
@@ -181,7 +198,7 @@ class ReviewService:
 
     def record_findings(self, session_id: int | None, findings: list[RiskFinding]) -> None:
         if self.storage is not None and session_id is not None and findings:
-            self.storage.sessions.add_findings(session_id, findings)
+            self.storage.sessions.upsert_findings(session_id, findings)
 
     def record_action(self, session_id: int | None, finding: RiskFinding) -> None:
         if self.storage is not None and session_id is not None:

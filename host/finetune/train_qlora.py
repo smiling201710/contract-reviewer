@@ -27,6 +27,7 @@ from pathlib import Path
 
 NON_TEXT = r".*(vision|visual|audio|multi_modal_projector|mm_projector|embed_vision|patch).*"
 ROLES = ("system", "user", "assistant")
+EVAL_STEPS = 50
 
 
 def load_jsonl(path: Path) -> list[dict]:
@@ -57,11 +58,35 @@ def fit(rows: list[dict], tokenizer, max_len: int, name: str) -> list[dict]:
     """Bỏ mẫu vượt ``max_len`` token (TRL cắt phần cuối, tức cắt mất câu trả lời JSON)."""
     kept = []
     for r in rows:
-        ids = tokenizer.apply_chat_template(r["prompt"] + r["completion"], tokenize=True)
-        if len(ids) <= max_len:
+        # transformers 5 mặc định trả về dict: lấy đúng input_ids, không đếm số khóa của dict
+        enc = tokenizer.apply_chat_template(
+            r["prompt"] + r["completion"], tokenize=True, return_dict=True
+        )
+        if len(enc["input_ids"]) <= max_len:
             kept.append(r)
     print(f"{name}: giữ {len(kept)}/{len(rows)} mẫu ≤ {max_len} token")
     return kept
+
+
+def newest_checkpoint(out: Path) -> Path | None:
+    """Checkpoint mới nhất đã ghi xong trong ``out``; None nếu chưa có.
+
+    Trainer ghi ``trainer_state.json`` sau cùng, nên checkpoint bị ngắt giữa chừng sẽ thiếu tệp
+    này (hoặc JSON hỏng) và bị bỏ qua.
+    """
+    found = []
+    for p in out.glob("checkpoint-*"):
+        step = p.name.removeprefix("checkpoint-")
+        if not step.isdigit():
+            continue
+        try:
+            state = json.loads((p / "trainer_state.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            print(f"Bỏ qua checkpoint chưa ghi xong: {p}")
+            continue
+        if state.get("global_step") == int(step):
+            found.append((int(step), p))
+    return max(found)[1] if found else None
 
 
 def answer_only_trainer(base_cls):
@@ -185,11 +210,21 @@ def main() -> int:
     ap.add_argument("--batch", type=int, default=1)
     ap.add_argument("--grad-accum", type=int, default=16)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument(
+        "--save-steps", type=int, default=EVAL_STEPS, help="số bước giữa hai checkpoint"
+    )
+    ap.add_argument(
+        "--resume",
+        action="store_true",
+        help="chạy tiếp từ checkpoint mới nhất trong --out (chưa có thì train từ đầu)",
+    )
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
     if len(args.revision) != 40:
         ap.error("--revision phải là SHA commit đủ 40 ký tự")
+    if args.save_steps < 1:
+        ap.error("--save-steps phải ≥ 1")
     if args.batch != 1:
         ap.error("--batch phải là 1 (loss chỉ tính logits ở vị trí câu trả lời); tăng --grad-accum")
     train, val = load_jsonl(args.train), load_jsonl(args.val)
@@ -197,6 +232,13 @@ def main() -> int:
     stats("val", val)
     if args.dry_run:
         return 0
+
+    checkpoint = newest_checkpoint(args.out) if args.resume else None
+    if args.resume:
+        print(f"Chạy tiếp từ {checkpoint}" if checkpoint else "Chưa có checkpoint: train từ đầu")
+    # transformers chỉ cho chọn checkpoint tốt nhất khi save_steps là bội của eval_steps. Nếu
+    # không, giữ nguyên lịch eval và dùng adapter ở bước cuối (Trainer luôn eval ở bước cuối).
+    load_best = args.save_steps % EVAL_STEPS == 0
 
     from datasets import Dataset
     from peft import LoraConfig
@@ -236,11 +278,11 @@ def main() -> int:
         max_length=args.max_len,
         completion_only_loss=True,
         eval_strategy="steps",
-        eval_steps=50,
+        eval_steps=EVAL_STEPS,
         save_strategy="steps",
-        save_steps=50,
+        save_steps=args.save_steps,
         save_total_limit=3,
-        load_best_model_at_end=True,
+        load_best_model_at_end=load_best,
         metric_for_best_model="eval_loss",
         logging_steps=10,
         # chỉ cần eval_loss; không gom logits của tập val (mỗi mẫu k × 248k số thực)
@@ -257,7 +299,7 @@ def main() -> int:
         peft_config=lora,
     )
     trainer.model.print_trainable_parameters()
-    trainer.train()
+    trainer.train(resume_from_checkpoint=str(checkpoint) if checkpoint else None)
     final = args.out / "adapter"
     trainer.save_model(str(final))
     tokenizer.save_pretrained(str(final))
@@ -272,6 +314,8 @@ def main() -> int:
                 "lora_rank": args.rank,
                 "max_len": args.max_len,
                 "best_eval_loss": trainer.state.best_metric,
+                "final_step": trainer.state.global_step,
+                "loaded_best_checkpoint": load_best,
             },
             ensure_ascii=False,
             indent=1,

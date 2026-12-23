@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QFileDialog, QFormLayout, QHBoxLayout, QVBoxLayout
 from ..context import AppContext
 from ..services import ConnectionSettings
 from .fluent import (
+    BodyLabel,
     CaptionLabel,
     ComboBox,
     DoubleSpinBox,
@@ -102,6 +103,9 @@ class SettingsView(QWidget):
         buttons.addWidget(self.test_btn)
         buttons.addStretch(1)
         root.addLayout(buttons)
+        self.health_state = BodyLabel("", self)  # kết quả kiểm tra gần nhất, không tự ẩn
+        self.health_state.setWordWrap(True)
+        root.addWidget(self.health_state)
         root.addStretch(1)
 
         self.backend.currentIndexChanged.connect(lambda _i: self._update_rows())
@@ -145,7 +149,7 @@ class SettingsView(QWidget):
 
     def _notify(self, kind: str, title: str, content: str) -> None:
         getattr(InfoBar, kind)(
-            title, content, duration=5000, position=InfoBarPosition.TOP_RIGHT, parent=self.window()
+            title, content, duration=5000, position=InfoBarPosition.BOTTOM_LEFT, parent=self
         )
 
     def _choose_ca(self) -> None:
@@ -184,7 +188,12 @@ class SettingsView(QWidget):
         self._worker.finished.connect(self._on_health)
         self._worker.failed.connect(self._on_health_failed)
         self.test_btn.setEnabled(False)
+        self._show_health("Đang kiểm tra kết nối…", "#5F6368")
         self._thread = start_in_thread(self._worker, self)
+
+    def _show_health(self, text: str, color: str) -> None:
+        self.health_state.setText(text)
+        self.health_state.setStyleSheet(f"color: {color};")
 
     @Slot(object)
     def _on_health(self, h) -> None:
@@ -194,12 +203,12 @@ class SettingsView(QWidget):
             f"API v{h.api_version} · mô hình {h.model or '?'} · embedding {h.embed_model or '?'} · "
             f"GPU {'ổn' if h.gpu_ok else 'lỗi'} · hàng đợi {h.queue_size}"
         )
-        self._notify("success", "Kết nối được", msg)
+        self._show_health(f"✓ Kết nối được: {msg}", "#1B7F4B" if h.gpu_ok else "#A15C00")
         self.health_checked.emit(True, msg)
 
     @Slot(str)
     def _on_health_failed(self, message: str) -> None:
         self._worker = None
         self.test_btn.setEnabled(True)
-        self._notify("error", "Không kết nối được", message)
+        self._show_health(f"✕ {message}", "#C62828")
         self.health_checked.emit(False, message)

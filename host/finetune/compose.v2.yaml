@@ -1,0 +1,13 @@
+# Ghi đè cho lần train v2: giới hạn RAM của container train, không sửa compose.yaml.
+#   docker compose -f compose.yaml -f compose.v2.yaml run -d train train_qlora.py ...
+# Page cache khi đọc 19,3 GB safetensors được tính vào cgroup này và bị thu hồi khi chạm trần.
+# memswap_limit = mem_limit: container không dùng swap. Đổi trần: CR_TRAIN_MEM=6g
+# Trần chỉ có tác dụng khi NHỎ hơn RAM của máy ảo Docker (docker info: MemTotal).
+# Chỉ dùng khi train; bước merge/export cần nhiều RAM hơn, chạy với compose.yaml gốc.
+services:
+  train:
+    mem_limit: ${CR_TRAIN_MEM:-9g}
+    memswap_limit: ${CR_TRAIN_MEM:-9g}
+    volumes:   # cộng thêm vào volumes của compose.yaml
+      # Dùng bản script trong project (--resume, --save-steps) mà không phải build lại image
+      - ./train_qlora.py:/work/train_qlora.py:ro

@@ -17,6 +17,7 @@ with contextlib.redirect_stdout(io.StringIO()):
         InfoBar,
         InfoBarPosition,
         LineEdit,
+        ListWidget,
         MessageBox,
         MessageBoxBase,
         NavigationItemPosition,

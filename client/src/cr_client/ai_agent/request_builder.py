@@ -10,6 +10,7 @@ from cr_shared.schemas import (
     ClauseItem,
     ContextItem,
     ContractMeta,
+    HealthResponse,
     InferRequest,
     Paragraph,
     Party,
@@ -71,6 +72,17 @@ def retry_feedback(bad_quotes: list[str]) -> str:
         "Các trích dẫn sau không có nguyên văn trong điều khoản: "
         f"{quoted}. Chỉ trích nguyên văn từ điều khoản, hoặc bỏ phát hiện đó."
     )[:1000]
+
+
+def backend_id(host_name: str, health: HealthResponse) -> str:
+    """Mọi thứ phía máy chủ quyết định câu trả lời: mô hình, adapter, phiên bản prompt.
+
+    Máy chủ cũ không báo phiên bản prompt thì giữ dạng khóa cũ, để dòng đã lưu còn dùng được.
+    """
+    parts = [host_name, str(health.model), str(health.adapter_version)]
+    if health.prompt_version:
+        parts.append(health.prompt_version)
+    return ":".join(parts)
 
 
 def cache_key(request: InferRequest, backend_id: str) -> str:

@@ -7,7 +7,7 @@ làm việc với các kiểu này nên kiểm thử được mà không cần c
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from functools import lru_cache
 from importlib.resources import files
 from typing import Any, Literal
@@ -34,9 +34,17 @@ class PlaybookRule(BaseModel):
     params: dict[str, Any] = {}  # ngưỡng cho rule engine, vd {"check": "number_limit", "max": 8}
     enabled: bool = True
 
+    # số hiệu mô hình nhìn thấy, xem ``prompt_rules``; không lưu, không xuất ra JSON
+    prompt_no: int | None = Field(default=None, exclude=True, repr=False)
+
     @property
     def ref_id(self) -> str:
-        return f"rule:{self.id}"
+        return f"rule:{self.id if self.prompt_no is None else self.prompt_no}"
+
+    @property
+    def in_prompt(self) -> bool:
+        """Có đưa vào ngữ cảnh của mô hình không (``params["prompt_context"]``, mặc định có)."""
+        return self.params.get("prompt_context", True) is not False
 
     def context_text(self) -> str:
         parts = [f"[{self.category}] {self.rule_title}: {self.standard_position}"]
@@ -98,6 +106,24 @@ class LawArticle(BaseModel):
             )
         return f"{head}: {self.text if text is None else text}"
 
+    def validity_text(self, on: date | None = None) -> str:
+        """Một câu về hiệu lực, cho người đọc và cho công cụ hỏi đáp."""
+        if self.status == "EXPIRED":
+            since = f" từ {self.effective_to + timedelta(1):%d/%m/%Y}" if self.effective_to else ""
+            return f"ĐÃ BỊ BÃI BỎ{since}, không dùng làm căn cứ"
+        parts = []
+        if on is not None and not self.in_force_on(on):
+            parts.append(f"KHÔNG áp dụng cho hợp đồng giao kết ngày {on:%d/%m/%Y}")
+        if self.effective_to is not None:
+            parts.append(f"Áp dụng cho hợp đồng giao kết đến hết {self.effective_to:%d/%m/%Y}")
+        if self.amended_from is not None:
+            done = "Đã được" if self.amended_on(on) else "Sẽ được"
+            parts.append(
+                f"{done} sửa đổi từ {self.amended_from:%d/%m/%Y}, từ ngày đó phải đối chiếu "
+                "lời văn mới"
+            )
+        return "; ".join(parts) or "Còn hiệu lực"
+
     def applies_to(self, contract_type: str) -> bool:
         return not self.contract_types or contract_type in self.contract_types
 
@@ -135,6 +161,44 @@ def canonical_category(category: str) -> str:
     return _CANONICAL.get(category, category)
 
 
+@lru_cache(maxsize=1)
+def _trained_numbers() -> dict[tuple[str, str, str], int]:
+    """Số hiệu của các quy tắc mặc định như lúc fine-tune: đếm theo thứ tự trong tệp, không đếm
+    quy tắc không đưa vào prompt (thêm sau, mô hình chưa từng thấy)."""
+    pairs = [(p.contract_type, r) for p in load_default_playbooks() for r in p.rules if r.in_prompt]
+    return {(t, r.category, r.rule_title): n for n, (t, r) in enumerate(pairs, 1)}
+
+
+def prompt_rules(playbooks: list[Playbook]) -> list[Playbook]:
+    """Bản sao Playbook có ``prompt_no`` cố định, không phụ thuộc id trong cơ sở dữ liệu.
+
+    Mô hình nhạy với số hiệu: cùng điều khoản, chỉ lệch số quy tắc (cài mới, khôi phục mặc định)
+    là có thể bỏ sót rủi ro. Quy tắc người dùng thêm nhận số tiếp theo.
+    """
+    known = _trained_numbers()
+    used: set[int] = set()
+    extra = max(known.values(), default=0)
+    out = []
+    for p in playbooks:
+        rules = []
+        for r in p.rules:
+            n = known.get((p.contract_type, r.category, r.rule_title))
+            if n is None or n in used:
+                extra += 1
+                n = extra
+            used.add(n)
+            rules.append(r.model_copy(update={"prompt_no": n}))
+        out.append(p.model_copy(update={"rules": rules}))
+    return out
+
+
+def rule_id_of(rules: list[PlaybookRule], number: int | None) -> int | None:
+    """Số hiệu mô hình trả về → id trong cơ sở dữ liệu; None nếu mô hình bịa số."""
+    if number is None:
+        return None
+    return next((r.id for r in rules if r.id is not None and r.ref_id == f"rule:{number}"), None)
+
+
 GENERAL_TYPE = "OTHER"  # Playbook "Chung" áp dụng cho mọi loại hợp đồng
 
 
@@ -153,7 +217,7 @@ def select_playbook(
 
 
 # Tăng khi đổi playbooks.json, và giữ bản cũ thành playbooks_v<n>.json để nâng cấp dữ liệu đã có.
-DEFAULT_PLAYBOOKS_VERSION = 2
+DEFAULT_PLAYBOOKS_VERSION = 3
 
 
 def _read_playbooks(name: str) -> list[Playbook]:

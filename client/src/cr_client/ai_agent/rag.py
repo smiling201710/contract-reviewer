@@ -47,7 +47,7 @@ def knowledge_items(
     items = [
         KnowledgeItem("PLAYBOOK_RULE", r.id, r.ref_id, r.context_text())
         for r in rules
-        if r.enabled and r.id is not None
+        if r.enabled and r.id is not None and r.in_prompt
     ]
     items += [
         KnowledgeItem("LAW_ARTICLE", a.id, a.ref_id, a.context_text(on))

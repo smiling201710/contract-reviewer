@@ -27,7 +27,18 @@ from .fluent import (
 )
 from .style import CONTRACT_TYPE_TEXT, STATUS_TEXT
 
-COLUMNS = ["#", "Thời gian", "Tệp", "Loại HĐ", "Trạng thái", "Cao", "TB", "Thấp", "Máy chủ"]
+COLUMNS = [
+    "#",
+    "Thời gian",
+    "Tệp",
+    "Loại HĐ",
+    "Trạng thái",
+    "Cao",
+    "TB",
+    "Thấp",
+    "Đã duyệt",
+    "Máy chủ",
+]
 
 
 class HistoryView(QWidget):
@@ -65,7 +76,9 @@ class HistoryView(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         root.addWidget(self.table, 1)
         self.empty_label = BodyLabel(
             "Chưa có phiên rà soát nào. Kết quả sẽ tự lưu ở đây sau khi phân tích hợp đồng.", self
@@ -86,6 +99,7 @@ class HistoryView(QWidget):
         super().showEvent(event)
 
     def refresh(self) -> None:
+        chosen = self.selected_id()
         rows = self.ctx.review.history()
         self.table.setRowCount(len(rows))
         for r, s in enumerate(rows):
@@ -98,13 +112,16 @@ class HistoryView(QWidget):
                 str(s.counts.get("HIGH", 0)),
                 str(s.counts.get("MEDIUM", 0)),
                 str(s.counts.get("LOW", 0)),
+                f"{s.reviewed}/{sum(s.counts.values())}" if s.counts else "—",
                 "Giả lập" if s.backend == "FAKE" else "Nội bộ",
             ]
             for c, v in enumerate(values):
                 item = QTableWidgetItem(v)
                 item.setData(Qt.ItemDataRole.UserRole, s.id)
                 self.table.setItem(r, c, item)
-        self.table.resizeColumnsToContents()
+        for r in range(len(rows)):  # làm mới không làm mất dòng đang chọn
+            if rows[r].id == chosen:
+                self.table.selectRow(r)
         self.table.setVisible(bool(rows))
         self.empty_label.setVisible(not rows)
         self._update_buttons()

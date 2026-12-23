@@ -84,7 +84,7 @@ def test_eval_on_fake_host(tmp_path):
             c = ds.make_contract(rng, f"e{i}", ["SERVICE", "SALE", "LABOR"][i], 0)
             ds.write_docx(c, tmp_path / "contracts" / f"{c.id}.docx")
             f.write(json.dumps(ds.label_of(c), ensure_ascii=False) + "\n")
-    args = Namespace(data=tmp_path, fake=True, limit=0, given_meta=True, parallel=2)
+    args = Namespace(data=tmp_path, fake=True, limit=0, given_meta=True, parallel=2, extra_laws=2)
     rep = asyncio.run(ev.evaluate(args))
     assert rep["contracts"] == 3 and rep["host_errors"] == {}
     assert rep["classification"]["signed_on_acc"] == 1.0
@@ -140,7 +140,7 @@ def test_ip_suite_has_exact_labels_and_rules_catch_the_countable_ones(tmp_path):
     ds.write_eval(tmp_path, contracts)
     cats = {r.category for c in contracts for cl in c.clauses for r in cl.risks}
     assert {"INTELLECTUAL_PROPERTY", "CONFIDENTIALITY"} <= cats
-    args = Namespace(data=tmp_path, fake=True, limit=0, given_meta=True, parallel=2)
+    args = Namespace(data=tmp_path, fake=True, limit=0, given_meta=True, parallel=2, extra_laws=2)
     rep = asyncio.run(ev.evaluate(args))
     assert rep["contracts"] == 12 and rep["host_errors"] == {}
     assert rep["missing_clauses"]["fn"] == 0

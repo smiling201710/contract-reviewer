@@ -8,12 +8,12 @@ Span tính trên văn bản đã chuẩn hóa; bộ xuất đổi về vị trí
 from __future__ import annotations
 
 import copy
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 import docx
-from cr_shared.schemas import RiskFinding, Span
+from cr_shared.schemas import RISK_ORDER, MissingClause, RiskFinding, Span
 from docx.oxml.ns import qn
 from docx.text.run import Run
 from lxml import etree
@@ -104,14 +104,22 @@ def _anchor_runs(p: etree._Element, span: Span) -> tuple[etree._Element, etree._
     return inside[0].element, inside[-1].element
 
 
+def _text_runs(p: etree._Element) -> list[etree._Element]:
+    return [r.element for r in paragraph_runs(p) if r.end > r.start]
+
+
 def export_comments(
     input_path: str | Path,
     requests: Iterable[CommentRequest],
     output_path: str | Path,
     author: str = "Contract Reviewer",
     initials: str = "CR",
+    general: Iterable[str] = (),
 ) -> int:
-    """Ghi tệp mới có comment cho từng yêu cầu. Trả về số comment đã thêm."""
+    """Ghi tệp mới có comment cho từng yêu cầu. Trả về số comment đã thêm.
+
+    ``general``: comment chung cho cả tài liệu, đặt ở đoạn đầu tiên có chữ.
+    """
     src, dst = Path(input_path), Path(output_path)
     if src.resolve() == dst.resolve():
         raise ExportError("Không ghi đè tệp gốc: hãy chọn tên tệp khác.")
@@ -120,6 +128,15 @@ def export_comments(
     pmap = paragraph_map(document.element.body)
 
     count = 0
+    # đặt trước khi tách run: comment chung bao cả đoạn đầu, comment của trích dẫn nằm bên trong
+    head = next((runs for p in pmap.values() if (runs := _text_runs(p))), None)
+    for text in general:
+        if head is None:
+            break
+        document.add_comment(
+            [Run(head[0], None), Run(head[-1], None)], text=text, author=author, initials=initials
+        )
+        count += 1
     for req in requests:
         p = pmap.get(req.span.paragraph_id)
         if p is None:
@@ -145,9 +162,12 @@ def add_comment_to_docx(
     export_comments(input_path, [CommentRequest(span, comment)], output_path, **kwargs)
 
 
-def comment_text(finding: RiskFinding) -> str:
+def comment_text(finding: RiskFinding, category: str | None = None) -> str:
     """Nội dung comment: mức rủi ro, giải thích, căn cứ, đề xuất (hoặc nội dung đã sửa)."""
-    lines = [f"[Rủi ro {LEVEL_LABEL[finding.risk_level]}] {finding.category}", finding.explanation]
+    lines = [
+        f"[Rủi ro {LEVEL_LABEL[finding.risk_level]}] {category or finding.category}",
+        finding.explanation,
+    ]
     if finding.legal_basis:
         lines.append(f"Căn cứ: {finding.legal_basis}")
     proposal = finding.final_text or finding.suggested_text
@@ -156,13 +176,40 @@ def comment_text(finding: RiskFinding) -> str:
     return "\n".join(lines)
 
 
+def missing_text(missing: MissingClause, category: str | None = None) -> str:
+    """Comment cho một điều khoản thiếu: tên, mức, lý do, nội dung gợi ý."""
+    lines = [
+        f"[Thiếu điều khoản · Rủi ro {LEVEL_LABEL[missing.risk_level]}] "
+        f"{category or missing.category}",
+        missing.reason,
+    ]
+    if missing.template_text:
+        lines.append(f"Gợi ý bổ sung: {missing.template_text}")
+    return "\n".join(lines)
+
+
 def export_findings(
-    input_path: str | Path, findings: Iterable[RiskFinding], output_path: str | Path, **kwargs
+    input_path: str | Path,
+    findings: Iterable[RiskFinding],
+    output_path: str | Path,
+    *,
+    missing: Iterable[MissingClause] = (),
+    category_names: Mapping[str, str] | None = None,
+    **kwargs,
 ) -> int:
-    """Xuất comment cho các rủi ro đã duyệt (ACCEPTED/EDITED) và có vị trí đã kiểm chứng."""
+    """Xuất comment cho các rủi ro đã duyệt (ACCEPTED/EDITED) và có vị trí đã kiểm chứng.
+
+    ``missing``: điều khoản thiếu, mức cao trước; không có chỗ trong văn bản nên đặt ở đầu tài liệu.
+    ``category_names``: tên tiếng Việt của mã nhóm.
+    """
+    names = category_names or {}
+    general = [
+        missing_text(m, names.get(m.category))
+        for m in sorted(missing, key=lambda m: RISK_ORDER[m.risk_level])
+    ]
     reqs = [
-        CommentRequest(f.span, comment_text(f))
+        CommentRequest(f.span, comment_text(f, names.get(f.category)))
         for f in findings
         if f.span is not None and f.user_action in ("ACCEPTED", "EDITED")
     ]
-    return export_comments(input_path, reqs, output_path, **kwargs)
+    return export_comments(input_path, reqs, output_path, general=general, **kwargs)

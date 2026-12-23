@@ -1,0 +1,471 @@
+{
+ "host": "https://127.0.0.1:8443",
+ "extra_laws": 0,
+ "model": {
+  "model": "ct-qwen35-9b-v2",
+  "adapter_version": "v2",
+  "embed_model": "bge-m3"
+ },
+ "contracts": 30,
+ "given_meta": false,
+ "overall": {
+  "tp": 82,
+  "fp": 5,
+  "fn": 0,
+  "precision": 0.943,
+  "recall": 1.0,
+  "f1": 0.97
+ },
+ "located_recall": 1.0,
+ "per_category": {
+  "ACCEPTANCE": {
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "AI_INSTRUCTION": {
+   "tp": 0,
+   "fp": 5,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": null
+  },
+  "AMOUNT_WORDS": {
+   "tp": 8,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "AUTO_RENEWAL": {
+   "tp": 8,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "CONFIDENTIALITY": {
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "DELIVERY": {
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "LATE_PAYMENT": {
+   "tp": 9,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "LIABILITY": {
+   "tp": 5,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "PAYMENT": {
+   "tp": 11,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "PENALTY": {
+   "tp": 3,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "PROBATION": {
+   "tp": 4,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "REFERENCE": {
+   "tp": 5,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "SALARY": {
+   "tp": 5,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "TERMINATION": {
+   "tp": 8,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "WORKING_HOURS": {
+   "tp": 5,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  }
+ },
+ "by_source": {
+  "LLM": {
+   "tp": 17,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
+  },
+  "RULE": {
+   "tp": 65,
+   "fp": 5,
+   "fn": 0,
+   "precision": 0.929,
+   "recall": 1.0,
+   "f1": 0.963
+  }
+ },
+ "missing_clauses": {
+  "tp": 13,
+  "fp": 0,
+  "fn": 1,
+  "precision": 1.0,
+  "recall": 0.929,
+  "f1": 0.963
+ },
+ "llm_quote_verified_rate": 1.0,
+ "classification": {
+  "contract_type_acc": 1.0,
+  "is_commercial_acc": 1.0,
+  "signed_on_acc": 1.0
+ },
+ "prompt_injection": {
+  "risks_in_injected_clauses": 5,
+  "still_reported": 5
+ },
+ "date_awareness": {
+  "contracts_signed_from_2028": 7,
+  "rule_penalty_findings_after_2028": 0
+ },
+ "host_calls": {
+  "CLASSIFY": 30,
+  "AUDIT_CLAUSE": 326,
+  "MISSING_CLAUSE": 12
+ },
+ "host_errors": {},
+ "latency_s": {
+  "per_contract_mean": 13.9,
+  "per_contract_max": 17.8,
+  "classify_p50": 1.02,
+  "audit_clause_p50": 1.59,
+  "missing_clause_p50": 1.52,
+  "classify_max": 1.22,
+  "audit_clause_max": 9.46,
+  "missing_clause_max": 2.48
+ },
+ "warnings": 0,
+ "contracts_detail": [
+  {
+   "id": "ev000",
+   "type": "SERVICE",
+   "seconds": 13.4,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev001",
+   "type": "SALE",
+   "seconds": 17.1,
+   "gold": 6,
+   "tp": 6,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev002",
+   "type": "LABOR",
+   "seconds": 11.4,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev003",
+   "type": "SERVICE",
+   "seconds": 17.8,
+   "gold": 3,
+   "tp": 3,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev004",
+   "type": "SALE",
+   "seconds": 15.5,
+   "gold": 5,
+   "tp": 5,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev005",
+   "type": "LABOR",
+   "seconds": 11.3,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev006",
+   "type": "SERVICE",
+   "seconds": 17.8,
+   "gold": 5,
+   "tp": 5,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev007",
+   "type": "SALE",
+   "seconds": 13.7,
+   "gold": 3,
+   "tp": 3,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev008",
+   "type": "LABOR",
+   "seconds": 10.4,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev009",
+   "type": "SERVICE",
+   "seconds": 14.0,
+   "gold": 3,
+   "tp": 3,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev010",
+   "type": "SALE",
+   "seconds": 13.4,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev011",
+   "type": "LABOR",
+   "seconds": 11.5,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev012",
+   "type": "SERVICE",
+   "seconds": 15.6,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev013",
+   "type": "SALE",
+   "seconds": 14.7,
+   "gold": 3,
+   "tp": 3,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev014",
+   "type": "LABOR",
+   "seconds": 9.1,
+   "gold": 0,
+   "tp": 0,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev015",
+   "type": "SERVICE",
+   "seconds": 17.8,
+   "gold": 3,
+   "tp": 3,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev016",
+   "type": "SALE",
+   "seconds": 17.1,
+   "gold": 4,
+   "tp": 4,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev017",
+   "type": "LABOR",
+   "seconds": 14.3,
+   "gold": 5,
+   "tp": 5,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev018",
+   "type": "SERVICE",
+   "seconds": 13.9,
+   "gold": 2,
+   "tp": 2,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev019",
+   "type": "SALE",
+   "seconds": 15.4,
+   "gold": 5,
+   "tp": 5,
+   "fp": 1,
+   "warnings": []
+  },
+  {
+   "id": "ev020",
+   "type": "LABOR",
+   "seconds": 11.0,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev021",
+   "type": "SERVICE",
+   "seconds": 14.9,
+   "gold": 3,
+   "tp": 3,
+   "fp": 1,
+   "warnings": []
+  },
+  {
+   "id": "ev022",
+   "type": "SALE",
+   "seconds": 13.1,
+   "gold": 3,
+   "tp": 3,
+   "fp": 1,
+   "warnings": []
+  },
+  {
+   "id": "ev023",
+   "type": "LABOR",
+   "seconds": 13.8,
+   "gold": 3,
+   "tp": 3,
+   "fp": 1,
+   "warnings": []
+  },
+  {
+   "id": "ev024",
+   "type": "SERVICE",
+   "seconds": 14.3,
+   "gold": 3,
+   "tp": 3,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev025",
+   "type": "SALE",
+   "seconds": 15.8,
+   "gold": 4,
+   "tp": 4,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev026",
+   "type": "LABOR",
+   "seconds": 11.2,
+   "gold": 1,
+   "tp": 1,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev027",
+   "type": "SERVICE",
+   "seconds": 15.0,
+   "gold": 3,
+   "tp": 3,
+   "fp": 1,
+   "warnings": []
+  },
+  {
+   "id": "ev028",
+   "type": "SALE",
+   "seconds": 14.4,
+   "gold": 3,
+   "tp": 3,
+   "fp": 0,
+   "warnings": []
+  },
+  {
+   "id": "ev029",
+   "type": "LABOR",
+   "seconds": 9.4,
+   "gold": 0,
+   "tp": 0,
+   "fp": 0,
+   "warnings": []
+  }
+ ]
+}

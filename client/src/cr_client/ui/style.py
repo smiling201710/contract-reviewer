@@ -74,9 +74,10 @@ CATEGORY_TEXT = {
     "CONFIDENTIALITY_EXCEPTION": "Ngoại lệ bảo mật",
     "CONFIDENTIALITY_RETURN": "Hoàn trả, tiêu hủy tài liệu",
     "BREACH_REMEDY": "Xử lý vi phạm",
+    "AI_INSTRUCTION": "Câu ra lệnh cho AI",
     "OTHER": "Khác",
 }
-SOURCE_TEXT = {"RULE": "Luật cứng", "LLM": "Mô hình"}
+SOURCE_TEXT = {"RULE": "Quy tắc cố định", "LLM": "AI đánh giá"}
 CONTRACT_TYPE_TEXT = {
     "SERVICE": "Dịch vụ",
     "SALE": "Mua bán hàng hóa",

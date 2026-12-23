@@ -254,7 +254,9 @@ async def evaluate(args) -> dict:
                     parties=label["parties"],
                 )
             warnings: list[str] = []
-            pipeline = ReviewPipeline(host, playbooks, laws, limit=args.parallel)
+            pipeline = ReviewPipeline(
+                host, playbooks, laws, limit=args.parallel, extra_laws=args.extra_laws
+            )
             t0 = time.perf_counter()
             result = await pipeline.run(
                 PipelineInput(doc.paragraphs, doc.clauses, meta=given, our_party="NEUTRAL"),
@@ -311,6 +313,7 @@ async def evaluate(args) -> dict:
     n_docs = len(labels)
     return {
         "host": "FAKE" if args.fake else args.url,
+        "extra_laws": args.extra_laws,
         "model": model,
         "contracts": n_docs,
         "given_meta": args.given_meta,
@@ -380,6 +383,8 @@ def print_report(rep: dict) -> None:
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
+    from cr_client.ai_agent.law_search import EXTRA_LAW_SLOTS
+
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--data", type=Path, default=ROOT / "data" / "eval")
     ap.add_argument("--fake", action="store_true", help="dùng máy chủ giả (không cần GPU)")
@@ -390,6 +395,12 @@ def main() -> int:
     ap.add_argument("--timeout", type=float, default=180.0)
     ap.add_argument("--parallel", type=int, default=2)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument(
+        "--extra-laws",
+        type=int,
+        default=EXTRA_LAW_SLOTS,
+        help="số điều luật từ toàn văn thêm cho mỗi điều khoản (0 = chỉ bộ trích lục)",
+    )
     ap.add_argument(
         "--given-meta", action="store_true", help="dùng loại HĐ từ nhãn, không để mô hình phân loại"
     )

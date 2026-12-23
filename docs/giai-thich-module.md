@@ -123,6 +123,7 @@ trích, phân tích chạy nền mà giao diện không bị đơ, hủy đượ
 | [ui/chat_panel.py](../client/src/cr_client/ui/chat_panel.py) | Khung hỏi đáp với agent |
 | [ui/history_view.py](../client/src/cr_client/ui/history_view.py) | Lịch sử rà soát |
 | [ui/playbook_view.py](../client/src/cr_client/ui/playbook_view.py) | Quản lý Playbook, hộp thoại sửa quy tắc |
+| [ui/law_view.py](../client/src/cr_client/ui/law_view.py) | Đọc và tìm trong toàn văn 4 luật |
 | [ui/settings_view.py](../client/src/cr_client/ui/settings_view.py) | Cài đặt kết nối máy chủ |
 | [ui/workers.py](../client/src/cr_client/ui/workers.py) | `AsyncWorker`, `PipelineWorker`, `ChatWorker`, `start_in_thread` |
 | [ui/style.py](../client/src/cr_client/ui/style.py) | Màu theo mức rủi ro (dùng chung cho thẻ và highlight) |
@@ -212,7 +213,7 @@ Thêm:
 - **Checkpoint** vào `checkpoints.db` riêng (aiosqlite), mỗi phiên có thread `review:<id>` và
   `qa:<id>`. Serializer chỉ nhận danh sách kiểu cố định. Xóa phiên thì xóa luôn thread.
 - **Cache** kết quả suy luận theo SHA-256 của (yêu cầu + máy chủ + mô hình + phiên bản adapter), nên
-  chạy lại cùng hợp đồng không gọi máy chủ lần nữa; đổi mô hình hay adapter thì cache tự mất hiệu lực.
+  chạy lại cùng hợp đồng không gọi máy chủ lần nữa; đổi mô hình, adapter hay phiên bản prompt thì cache tự mất hiệu lực.
 - **Tắt LangSmith** bằng biến môi trường ngay khi import, để không có dữ liệu nào gửi ra ngoài.
 
 ### 4.2 Agent hỏi đáp (`qa_agent.py` + `tools.py`)
@@ -230,7 +231,7 @@ hay chạy lệnh:
 | `get_clause` | Lấy nguyên văn một điều khoản |
 | `list_findings` | Liệt kê rủi ro đã phát hiện (lọc theo mức) |
 | `lookup_playbook` | Tra quy tắc Playbook liên quan |
-| `lookup_law` | Tra điều luật (chỉ điều còn hiệu lực tại ngày giao kết) |
+| `lookup_law` | Tra toàn văn 4 luật theo nội dung (chỉ điều còn hiệu lực tại ngày giao kết) hoặc theo số điều (trả đúng điều đó, kèm tình trạng hiệu lực) |
 | `reaudit_clause` | Rà lại một điều khoản; kết quả chỉ là *đề xuất* (PENDING) để người dùng duyệt |
 | `ask_user` | Hỏi ngược người dùng (đồ thị `interrupt`) |
 
@@ -260,6 +261,7 @@ hay chạy lệnh:
 | [ai_agent/host_client.py](../client/src/cr_client/ai_agent/host_client.py) | `HttpHostClient`, `check_url`, các lớp lỗi |
 | [ai_agent/fake_host.py](../client/src/cr_client/ai_agent/fake_host.py) | Máy chủ giả trong tiến trình (cả infer và chat) |
 | [ai_agent/pipeline.py](../client/src/cr_client/ai_agent/pipeline.py) | Tên cũ (bản asyncio), giữ để mã cũ còn import được |
+| [ai_agent/law_search.py](../client/src/cr_client/ai_agent/law_search.py) | Tìm trên toàn văn 4 luật, tra theo số điều, rút gọn theo khoản, bổ sung điều luật cho RAG (mặc định tắt) |
 | [rules/rule_engine.py](../client/src/cr_client/rules/rule_engine.py) | `RuleEngine` với 6 loại kiểm tra |
 | [rules/vn_numbers.py](../client/src/cr_client/rules/vn_numbers.py) | Đọc số tiền bằng chữ tiếng Việt, số kiểu "1.500.000,5" |
 | [rules/sign_date.py](../client/src/cr_client/rules/sign_date.py) | `detect_signed_on`: ngày giao kết từ phần mở đầu |
@@ -309,7 +311,7 @@ biến `CR_DATA_DIR`.
 | [storage/repositories.py](../client/src/cr_client/storage/repositories.py) | `DocumentRepo`, `PlaybookRepo`, `LawRepo`, `VectorIndex`, `SessionRepo`, tin nhắn hỏi đáp |
 | [storage/store.py](../client/src/cr_client/storage/store.py) | `open_storage`: tạo thư mục, nâng lược đồ, nạp dữ liệu mặc định |
 | [storage/migrations/env.py](../client/src/cr_client/storage/migrations/env.py) | Môi trường Alembic dùng engine của ứng dụng |
-| [migrations/versions/0001_initial_schema.py](../client/src/cr_client/storage/migrations/versions/0001_initial_schema.py), [0002_chat_messages.py](../client/src/cr_client/storage/migrations/versions/0002_chat_messages.py), [0003_law_validity.py](../client/src/cr_client/storage/migrations/versions/0003_law_validity.py) | Các bước nâng lược đồ |
+| [migrations/versions/0001_initial_schema.py](../client/src/cr_client/storage/migrations/versions/0001_initial_schema.py), [0002_chat_messages.py](../client/src/cr_client/storage/migrations/versions/0002_chat_messages.py), [0003_law_validity.py](../client/src/cr_client/storage/migrations/versions/0003_law_validity.py), [0004_law_amended_from.py](../client/src/cr_client/storage/migrations/versions/0004_law_amended_from.py) | Các bước nâng lược đồ |
 | [services/review_service.py](../client/src/cr_client/services/review_service.py) | Mở tài liệu, chạy rà soát, lưu, mở lại, xuất Word |
 | [services/playbook_service.py](../client/src/cr_client/services/playbook_service.py) | CRUD quy tắc, `validate_rule`, nhập/xuất, khôi phục mặc định |
 | [services/settings_service.py](../client/src/cr_client/services/settings_service.py) | Cài đặt kết nối; `KeyringSecretStore` cho token |
@@ -355,7 +357,9 @@ dụng theo **ngày giao kết**, và có dữ liệu có nhãn để đánh gi�
 | Tệp | Vai trò |
 |---|---|
 | [tools/build_law_articles.py](../tools/build_law_articles.py) | Tải và tách nguyên văn điều luật → `law_articles.json` |
-| [client/src/cr_client/assets/law_articles.json](../client/src/cr_client/assets/law_articles.json) | 15 điều luật nguyên văn, có nguồn và hiệu lực |
+| [client/src/cr_client/assets/law_articles.json](../client/src/cr_client/assets/law_articles.json) | 24 điều luật trích lục nguyên văn, có nguồn và hiệu lực |
+| [tools/build_law_full.py](../tools/build_law_full.py) | Dựng và đối chiếu toàn văn 4 luật → `law_full.json` |
+| [client/src/cr_client/assets/law_full.json](../client/src/cr_client/assets/law_full.json) | Toàn văn 4 luật (1.473 điều, 2 MB) |
 | [client/src/cr_client/assets/playbooks.json](../client/src/cr_client/assets/playbooks.json) | 4 Playbook mặc định, 23 quy tắc |
 | [client/src/cr_client/rules/sign_date.py](../client/src/cr_client/rules/sign_date.py) | Nhận diện ngày giao kết |
 | [client/src/cr_client/knowledge.py](../client/src/cr_client/knowledge.py) | `effective_to`, `in_force_on`, `law_date` |
