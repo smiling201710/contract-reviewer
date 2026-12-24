@@ -36,7 +36,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ValidationError
 
-from .auth import TokenStore
+from .auth import TokenEntry, TokenStore
 from .config import Settings
 from .ollama import Ollama, OllamaBusy, OllamaError
 from .prompts import (
@@ -129,19 +129,30 @@ def create_app(settings: Settings | None = None, ollama: Ollama | None = None) -
         return JSONResponse(body, status_code=exc.status)
 
     # ------------------------------------------------------------------ kiểm tra chung
-    def authenticate(request: Request) -> str:
+    def check_token(request: Request) -> TokenEntry:
         auth = request.headers.get("authorization", "")
         token = auth[7:] if auth.lower().startswith("bearer ") else None
-        client = tokens.client_for(token)
-        if client is None:
+        entry = tokens.lookup(token)
+        if entry is None:
             raise ApiError(401, "UNAUTHORIZED", "Token không hợp lệ hoặc đã bị thu hồi.")
+        if entry.expired():
+            audit("token_expired", client=entry.client)
+            raise ApiError(
+                401,
+                "UNAUTHORIZED",
+                f"Token đã hết hạn ngày {entry.expires_on:%d/%m/%Y}. "
+                "Xin quản trị máy chủ cấp token mới.",
+            )
         claimed = request.headers.get("x-client-id")
-        if claimed and claimed != client:
+        if claimed and claimed != entry.client:
             raise ApiError(401, "UNAUTHORIZED", "X-Client-Id không khớp token.")
         version = request.headers.get("x-api-version")
         if version and version != API_VERSION:
             raise ApiError(409, "API_VERSION_MISMATCH", f"Máy chủ dùng API v{API_VERSION}.")
-        return client
+        return entry
+
+    def authenticate(request: Request) -> str:
+        return check_token(request).client
 
     async def read_model(request: Request, model: type[BaseModel]):
         length = request.headers.get("content-length")
@@ -192,7 +203,7 @@ def create_app(settings: Settings | None = None, ollama: Ollama | None = None) -
     # ------------------------------------------------------------------ endpoint
     @app.get("/v1/health")
     async def health(request: Request):
-        authenticate(request)
+        entry = check_token(request)
         gpu_ok = False
         try:
             ps = await ol().ps()
@@ -200,7 +211,7 @@ def create_app(settings: Settings | None = None, ollama: Ollama | None = None) -
             gpu_ok = not models or any(m.get("size_vram", 0) > 0 for m in models)
         except OllamaError:
             gpu_ok = False
-        return HealthResponse(
+        body = HealthResponse(
             api_version=API_VERSION,
             model=s.model,
             adapter_version=s.adapter_version,
@@ -209,6 +220,9 @@ def create_app(settings: Settings | None = None, ollama: Ollama | None = None) -
             gpu_ok=gpu_ok,
             queue_size=limiter().size,
         ).model_dump()
+        # hạn token đi trong header, không trong thân: client bản cũ kiểm schema chặt vẫn đọc được
+        expires = entry.expires_on.isoformat() if entry.expires_on else "never"
+        return JSONResponse(body, headers={"X-Token-Expires": expires})
 
     @app.post("/v1/infer")
     async def infer(request: Request):

@@ -1,12 +1,17 @@
-"""Cài đặt kết nối máy chủ suy luận: chế độ, địa chỉ, token (keyring), chứng chỉ CA, song song."""
+"""Cài đặt kết nối máy chủ suy luận: chế độ, địa chỉ, token (keyring), chứng chỉ CA, chứng chỉ
+máy khách (mTLS), song song. Kiểm tra kết nối hiện cả hạn token."""
 
 from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal, Slot
 from PySide6.QtWidgets import QFileDialog, QFormLayout, QHBoxLayout, QVBoxLayout, QWidget
 
 from ..context import AppContext
 from ..services import ConnectionSettings
+from ..storage import protect
 from .fluent import (
     BodyLabel,
     CaptionLabel,
@@ -31,6 +36,20 @@ BACKENDS = [
 
 
 FORM_WIDTH = 760
+TOKEN_WARN_DAYS = 14
+
+
+def token_expiry_text(expires: date | None, today: date | None = None) -> tuple[str, bool]:
+    """(mô tả hạn token, có cần cảnh báo) từ giá trị máy chủ báo về."""
+    if expires is None:
+        return "", False
+    if expires == date.max:
+        return "token không hết hạn", False
+    left = (expires - (today or date.today())).days
+    if left <= TOKEN_WARN_DAYS:
+        days = max(left, 0)
+        return f"token hết hạn {expires:%d/%m/%Y} (còn {days} ngày) — xin quản trị token mới", True
+    return f"token còn hạn tới {expires:%d/%m/%Y}", False
 
 
 class SettingsView(QWidget):
@@ -71,6 +90,15 @@ class SettingsView(QWidget):
         self.ca_btn = PushButton(FluentIcon.FOLDER, "Chọn…", self)
         ca_row.addWidget(self.ca_cert, 1)
         ca_row.addWidget(self.ca_btn)
+        cert_row = QHBoxLayout()
+        self.client_cert = LineEdit(self)
+        self.client_cert.setPlaceholderText("Chỉ khi máy chủ bật mTLS: <mã máy>.crt")
+        self.client_key = LineEdit(self)
+        self.client_key.setPlaceholderText("<mã máy>.key")
+        self.cert_btn = PushButton(FluentIcon.FOLDER, "Chọn…", self)
+        cert_row.addWidget(self.client_cert, 3)
+        cert_row.addWidget(self.client_key, 2)
+        cert_row.addWidget(self.cert_btn)
         self.concurrency = SpinBox(self)
         self.concurrency.setRange(1, 8)
         self.fake_latency = DoubleSpinBox(self)
@@ -84,6 +112,10 @@ class SettingsView(QWidget):
         ca_row.setContentsMargins(0, 0, 0, 0)
         self.ca_box.setLayout(ca_row)
         form.addRow("Chứng chỉ CA", self.ca_box)
+        self.cert_box = QWidget(self)
+        cert_row.setContentsMargins(0, 0, 0, 0)
+        self.cert_box.setLayout(cert_row)
+        form.addRow("Chứng chỉ máy khách", self.cert_box)
         form.addRow("Số yêu cầu song song", self.concurrency)
         form.addRow("Độ trễ giả lập (giây/điều khoản)", self.fake_latency)
         self.form = form
@@ -106,18 +138,40 @@ class SettingsView(QWidget):
         self.health_state = BodyLabel("", self)  # kết quả kiểm tra gần nhất, không tự ẩn
         self.health_state.setWordWrap(True)
         root.addWidget(self.health_state)
+
+        root.addSpacing(16)
+        root.addWidget(SubtitleLabel("Bảo vệ dữ liệu trên máy này", self))
+        self.protect_note = CaptionLabel(
+            "Thư mục dữ liệu chứa bản sao hợp đồng và kết quả rà soát. Mã hóa bằng EFS của "
+            "Windows: chỉ tài khoản Windows của bạn đọc được, kể cả khi ổ đĩa bị tháo sang máy "
+            "khác. Nên sao lưu chứng chỉ EFS (lệnh cipher /x) phòng khi cài lại máy.",
+            self,
+        )
+        self.protect_note.setWordWrap(True)
+        root.addWidget(self.protect_note)
+        protect_row = QHBoxLayout()
+        self.encrypt_btn = PushButton(FluentIcon.CERTIFICATE, "Mã hóa thư mục dữ liệu", self)
+        protect_row.addWidget(self.encrypt_btn)
+        protect_row.addStretch(1)
+        root.addLayout(protect_row)
+        self.protect_state = BodyLabel("", self)
+        self.protect_state.setWordWrap(True)
+        root.addWidget(self.protect_state)
         root.addStretch(1)
 
         self.backend.currentIndexChanged.connect(lambda _i: self._update_rows())
         self.ca_btn.clicked.connect(self._choose_ca)
+        self.cert_btn.clicked.connect(self._choose_client_cert)
         self.save_btn.clicked.connect(self.save)
         self.test_btn.clicked.connect(self.test_connection)
+        self.encrypt_btn.clicked.connect(self.request_encryption)
         self.load()
+        self.refresh_protection()
 
     def _update_rows(self) -> None:
         """Chỉ hiện các ô có tác dụng với chế độ đang chọn."""
         host = self.backend.currentData() == "HOST"
-        for w in (self.url, self.client_id, self.token, self.ca_box):
+        for w in (self.url, self.client_id, self.token, self.ca_box, self.cert_box):
             self.form.setRowVisible(w, host)
         self.form.setRowVisible(self.fake_latency, not host)
         self.token_state.setVisible(host)
@@ -130,6 +184,8 @@ class SettingsView(QWidget):
         self.url.setText(s.host_url)
         self.client_id.setText(s.client_id)
         self.ca_cert.setText(s.ca_cert)
+        self.client_cert.setText(s.client_cert)
+        self.client_key.setText(s.client_key)
         self.concurrency.setValue(s.concurrency)
         self.fake_latency.setValue(s.fake_latency)
         self.token.clear()
@@ -143,6 +199,8 @@ class SettingsView(QWidget):
             host_url=self.url.text().strip(),
             client_id=self.client_id.text().strip() or "desktop-01",
             ca_cert=self.ca_cert.text().strip(),
+            client_cert=self.client_cert.text().strip(),
+            client_key=self.client_key.text().strip(),
             concurrency=self.concurrency.value(),
             fake_latency=self.fake_latency.value(),
         )
@@ -156,6 +214,52 @@ class SettingsView(QWidget):
         path, _ = QFileDialog.getOpenFileName(self, "Chứng chỉ CA", "", "Chứng chỉ (*.pem *.crt)")
         if path:
             self.ca_cert.setText(path)
+
+    def _choose_client_cert(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Chứng chỉ máy khách", "", "Chứng chỉ (*.crt *.pem)"
+        )
+        if not path:
+            return
+        self.client_cert.setText(path)
+        key = Path(path).with_suffix(".key")
+        if key.exists() and not self.client_key.text().strip():
+            self.client_key.setText(str(key).replace("\\", "/"))
+
+    def refresh_protection(self) -> None:
+        root = self.ctx.storage.data_dir
+        last = self.ctx.protection
+        if protect.pending(root):
+            text, color = "Sẽ mã hóa khi mở lại ứng dụng.", "#A15C00"
+        else:
+            rep = protect.status(root)
+            text, color = {
+                "ENCRYPTED": ("✓ Thư mục dữ liệu đã được mã hóa (EFS).", "#1B7F4B"),
+                "PARTIAL": (
+                    f"Mới mã hóa một phần, còn {len(rep.plain or [])} mục chưa mã hóa.",
+                    "#A15C00",
+                ),
+                "PLAIN": ("Chưa mã hóa. Bật mã hóa hoặc bật BitLocker cho ổ đĩa.", "#C62828"),
+                "UNSUPPORTED": (
+                    "Máy này không hỗ trợ EFS: bật BitLocker / Device Encryption cho ổ đĩa.",
+                    "#C62828",
+                ),
+            }[rep.status]
+            if last is not None and last.status == "UNSUPPORTED":
+                text = "Máy này không hỗ trợ EFS: bật BitLocker / Device Encryption cho ổ đĩa."
+                color = "#C62828"
+        self.protect_state.setText(text)
+        self.protect_state.setStyleSheet(f"color: {color};")
+        self.encrypt_btn.setEnabled(not text.startswith("✓") and not protect.pending(root))
+
+    def request_encryption(self) -> None:
+        protect.request_encryption(self.ctx.storage.data_dir)
+        self.refresh_protection()
+        self._notify(
+            "info",
+            "Đã hẹn mã hóa",
+            "Đóng và mở lại ứng dụng để mã hóa (tệp CSDL đang mở thì không mã hóa được).",
+        )
 
     def save(self) -> bool:
         try:
@@ -180,7 +284,8 @@ class SettingsView(QWidget):
 
         async def check():
             try:
-                return await host.health()
+                health = await host.health()
+                return health, getattr(host, "token_expires_on", None)
             finally:
                 await host.aclose()
 
@@ -196,14 +301,19 @@ class SettingsView(QWidget):
         self.health_state.setStyleSheet(f"color: {color};")
 
     @Slot(object)
-    def _on_health(self, h) -> None:
+    def _on_health(self, result) -> None:
         self._worker = None
         self.test_btn.setEnabled(True)
+        h, expires = result if isinstance(result, tuple) else (result, None)
         msg = (
             f"API v{h.api_version} · mô hình {h.model or '?'} · embedding {h.embed_model or '?'} · "
             f"GPU {'ổn' if h.gpu_ok else 'lỗi'} · hàng đợi {h.queue_size}"
         )
-        self._show_health(f"✓ Kết nối được: {msg}", "#1B7F4B" if h.gpu_ok else "#A15C00")
+        expiry, warn = token_expiry_text(expires)
+        if expiry:
+            msg += f" · {expiry}"
+        ok = h.gpu_ok and not warn
+        self._show_health(f"✓ Kết nối được: {msg}", "#1B7F4B" if ok else "#A15C00")
         self.health_checked.emit(True, msg)
 
     @Slot(str)

@@ -136,3 +136,57 @@ def test_playbook_view_toggle_edit_import_export(window, qtbot, ctx, tmp_path):
     bad = tmp_path / "bad.json"
     bad.write_text("{}", encoding="utf-8")
     assert not p.import_from(str(bad))
+
+
+def test_settings_shows_token_expiry_warning(window, qtbot):
+    from datetime import date, timedelta
+
+    soon = (date.today() + timedelta(days=5)).isoformat()
+    server = FakeHostServer(port=0, token="dev-token", token_expires=soon)
+    server.start()
+    try:
+        s = window.settings
+        s.backend.setCurrentIndex(1)
+        s.url.setText(server.url)
+        s.token.setText("dev-token")
+        assert s.save()
+        with qtbot.waitSignal(s.health_checked, timeout=5000) as blocker:
+            s.test_btn.click()
+        assert blocker.args[0] is True
+        assert "còn 5 ngày" in s.health_state.text() and "token mới" in s.health_state.text()
+        assert "A15C00" in s.health_state.styleSheet()  # màu cảnh báo, không phải màu "ổn"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_token_expiry_text():
+    from datetime import date
+
+    from cr_client.ui.settings_view import token_expiry_text
+
+    today = date(2027, 1, 1)
+    assert token_expiry_text(None, today) == ("", False)
+    assert token_expiry_text(date.max, today) == ("token không hết hạn", False)
+    assert token_expiry_text(date(2027, 6, 1), today) == ("token còn hạn tới 01/06/2027", False)
+    text, warn = token_expiry_text(date(2026, 12, 30), today)
+    assert warn and "còn 0 ngày" in text
+
+
+def test_settings_client_cert_and_encryption(window, qtbot, ctx, tmp_path):
+    from cr_client.storage import protect
+
+    s = window.settings
+    s.backend.setCurrentIndex(1)
+    s.url.setText("https://127.0.0.1:8443")
+    s.client_cert.setText(str(tmp_path / "pc.crt"))
+    assert not s.save()  # chứng chỉ máy khách phải đi kèm khóa
+    s.client_key.setText(str(tmp_path / "pc.key"))
+    assert s.save()
+    conf = ctx.settings.load()
+    assert conf.client_cert.endswith("pc.crt") and conf.client_key.endswith("pc.key")
+
+    assert s.encrypt_btn.isEnabled()
+    s.encrypt_btn.click()
+    assert protect.pending(ctx.storage.data_dir)  # hẹn mã hóa ở lần mở sau
+    assert "mở lại" in s.protect_state.text() and not s.encrypt_btn.isEnabled()

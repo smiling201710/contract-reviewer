@@ -29,6 +29,7 @@ class FakeHostServer(ThreadingHTTPServer):
         token: str = "dev-token",
         busy_first: int = 0,
         rogue_tool: str | None = None,
+        token_expires: str | None = None,
         **fake_kwargs,
     ):
         super().__init__(("127.0.0.1", port), _Handler)
@@ -39,6 +40,7 @@ class FakeHostServer(ThreadingHTTPServer):
         self.fake = FakeHostClient(**fake_kwargs)
         # Mô phỏng mô hình bị chèn lệnh (prompt injection): trả tên công cụ ngoài danh sách.
         self.rogue_tool = rogue_tool
+        self.token_expires = token_expires  # giá trị header X-Token-Expires của /v1/health
         self.lock = threading.Lock()
         self.request_count = 0
         self.seen_headers: list[dict[str, str]] = []
@@ -59,11 +61,13 @@ class _Handler(BaseHTTPRequestHandler):
     def log_message(self, *args) -> None:  # không ghi log nội dung
         return
 
-    def _send(self, status: int, body: dict) -> None:
+    def _send(self, status: int, body: dict, headers: dict[str, str] | None = None) -> None:
         raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(raw)
 
@@ -96,7 +100,9 @@ class _Handler(BaseHTTPRequestHandler):
         if self.path != "/v1/health":
             self._send(404, {"detail": "not found"})
             return
-        self._send(200, asyncio.run(self.server.fake.health()).model_dump())
+        exp = self.server.token_expires
+        headers = {"X-Token-Expires": exp} if exp else None
+        self._send(200, asyncio.run(self.server.fake.health()).model_dump(), headers)
 
     def do_POST(self) -> None:
         if not self._authorized():
