@@ -187,8 +187,10 @@ class HttpHostClient:
                 f"Chứng chỉ của máy chủ {self.url} không được tin cậy. "
                 "Chọn đúng tệp chứng chỉ CA trong Cài đặt."
             )
-        if isinstance(exc, httpx.RemoteProtocolError) and self.url.startswith("https://"):
-            # TLS 1.3: máy chủ từ chối chứng chỉ máy khách SAU bắt tay, client chỉ thấy bị ngắt
+        dropped = (httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError)
+        if isinstance(exc, dropped) and self.url.startswith("https://"):
+            # TLS 1.3: máy chủ từ chối chứng chỉ máy khách SAU bắt tay, client chỉ thấy bị ngắt.
+            # Đóng kết nối (RemoteProtocolError) hay reset (ReadError/WriteError) tùy thời điểm.
             if self.mtls:
                 return (
                     f"Máy chủ {self.url} ngắt kết nối: chứng chỉ máy khách có thể không do CA nội "
@@ -196,7 +198,8 @@ class HttpHostClient:
                 )
             return (
                 f"Máy chủ {self.url} ngắt kết nối ngay khi mở. Nếu máy chủ bật mTLS, máy này cần "
-                "chứng chỉ máy khách (Cài đặt → Chứng chỉ máy khách)."
+                "chứng chỉ máy khách (Cài đặt → Chứng chỉ máy khách). Nếu không, kiểm tra Docker "
+                "và dịch vụ máy chủ AI đang chạy."
             )
         return (
             f"Không kết nối được máy chủ {self.url}. Kiểm tra Docker và dịch vụ máy chủ AI đang "

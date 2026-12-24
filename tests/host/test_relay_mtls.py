@@ -213,6 +213,15 @@ def test_mtls_rejects_missing_or_foreign_cert(mtls_gateway, pki):
         _health(mtls_gateway, pki, cert_dir=pki / "other")
 
 
+@pytest.mark.parametrize("error", [httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError])
+def test_dropped_connection_mentions_client_cert(error):
+    """Cùng một lần từ chối, client có thể thấy bị đóng hoặc bị reset: đều phải nhắc chứng chỉ."""
+    client = HttpHostClient("https://127.0.0.1:1", "tk")
+    assert "cần chứng chỉ máy khách" in client._why_unreachable(error("ngắt"))
+    refused = client._why_unreachable(httpx.ConnectError("từ chối"))
+    assert "Kiểm tra Docker" in refused and "chứng chỉ" not in refused
+
+
 def test_mtls_works_through_relay(mtls_gateway, pki):
     """Relay chỉ chuyển byte: TLS và mTLS vẫn kết thúc ở gateway."""
     ready = threading.Event()
