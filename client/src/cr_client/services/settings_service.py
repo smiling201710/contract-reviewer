@@ -68,6 +68,7 @@ class ConnectionSettings:
     client_cert: str = ""  # mTLS: chứng chỉ máy khách (PEM), chỉ cần khi máy chủ bật
     client_key: str = ""
     concurrency: int = 2
+    qa_full_context: bool = True  # hỏi đáp đọc sẵn cả hợp đồng; tắt: tra từng điều khoản như trước
     fake_latency: float = 0.6  # giây/điều khoản ở chế độ giả lập (để thấy tiến độ và nút Hủy)
 
 
@@ -86,6 +87,7 @@ class SettingsService:
             client_cert=self.repo.get("client_cert", d.client_cert) or "",
             client_key=self.repo.get("client_key", d.client_key) or "",
             concurrency=int(self.repo.get("concurrency", str(d.concurrency))),
+            qa_full_context=self.repo.get("qa_full_context", "True") != "False",
             fake_latency=float(self.repo.get("fake_latency", str(d.fake_latency))),
         )
 
@@ -101,7 +103,7 @@ class SettingsService:
                 "Chứng chỉ máy khách và khóa phải chọn cùng nhau, hoặc để trống cả hai."
             )
         keys = ("backend", "host_url", "client_id", "ca_cert", "client_cert", "client_key")
-        for key in (*keys, "concurrency", "fake_latency"):
+        for key in (*keys, "concurrency", "qa_full_context", "fake_latency"):
             self.repo.set(key, str(getattr(s, key)))
         if token is not None:
             if token:

@@ -28,12 +28,14 @@ services:
       OLLAMA_MAX_QUEUE: "32"
       OLLAMA_MAX_LOADED_MODELS: "2"     # mô hình sinh + embedding cùng nằm trên GPU
       OLLAMA_KEEP_ALIVE: "30m"
-      OLLAMA_CONTEXT_LENGTH: "8192"
+      OLLAMA_CONTEXT_LENGTH: "16384"    # khớp CR_NUM_CTX, lệch thì Ollama nạp lại mô hình
       OLLAMA_FLASH_ATTENTION: "1"
       OLLAMA_KV_CACHE_TYPE: "q8_0"      # giảm VRAM cho KV cache (cần flash attention)
       OLLAMA_NO_CLOUD: "1"              # tắt mô hình/tìm kiếm qua cloud của Ollama
       # llama-server mặc định giữ tới 8 GB prompt cũ trong RAM; tiến trình phình dần tới hết bộ nhớ
       LLAMA_ARG_CACHE_RAM: "0"
+      # Điểm khôi phục trong KV cache để câu hỏi sau không phải đọc lại hợp đồng: 50 MB mỗi điểm, 2 slot
+      LLAMA_ARG_CTX_CHECKPOINTS: "8"
       OLLAMA_NOPRUNE: "1"               # không dọn blob (thư mục mô hình chỉ đọc)
     volumes:
       - ../models/ollama:/models:ro
@@ -71,7 +73,7 @@ services:
       CR_ADAPTER_VERSION: "${CR_ADAPTER_VERSION-v2}"   # đặt rỗng (CR_ADAPTER_VERSION=) khi dùng bản gốc
       CR_PARALLEL: "2"
       CR_MAX_QUEUE: "16"
-      CR_NUM_CTX: "8192"
+      CR_NUM_CTX: "16384"               # hỏi đáp đọc sẵn luật + Playbook + cả hợp đồng
       CR_BIND: "0.0.0.0"
       CR_PORT: "8443"
       CR_TLS_CERT: /run/secrets/tls_cert

@@ -148,6 +148,8 @@ class HttpHostClient:
         self.mtls = bool(client_cert)
         # None: chưa kiểm tra; date.max: token không hết hạn
         self.token_expires_on: date | None = None
+        # số token một yêu cầu hỏi đáp được dùng; None: máy chủ chưa nhận toàn văn hợp đồng
+        self.chat_context: int | None = None
         self._client = httpx.AsyncClient(
             base_url=self.url,
             headers={
@@ -238,6 +240,8 @@ class HttpHostClient:
     async def health(self) -> HealthResponse:
         data = await self._call("GET", "/v1/health")
         self.token_expires_on = parse_expiry(self._last_headers.get("x-token-expires"))
+        size = self._last_headers.get("x-chat-context", "")
+        self.chat_context = int(size) if size.isdecimal() else None
         try:
             health = HealthResponse.model_validate(data)
         except ValidationError as exc:

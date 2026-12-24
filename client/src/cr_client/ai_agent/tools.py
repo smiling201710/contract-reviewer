@@ -164,6 +164,7 @@ class ToolContext:
     host: HostClient | None = None
     on_new_findings: Callable[[list[RiskFinding]], None] = lambda _f: None
     verifier: QuoteVerifier = field(default_factory=QuoteVerifier)
+    full_context: bool = True  # đọc sẵn cả hợp đồng nếu máy chủ cho phép (xem direct_qa)
     extra_laws: int = EXTRA_LAW_SLOTS  # như ReviewPipeline, cho công cụ rà soát lại
 
 

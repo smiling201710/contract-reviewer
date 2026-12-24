@@ -222,7 +222,9 @@ def create_app(settings: Settings | None = None, ollama: Ollama | None = None) -
         ).model_dump()
         # hạn token đi trong header, không trong thân: client bản cũ kiểm schema chặt vẫn đọc được
         expires = entry.expires_on.isoformat() if entry.expires_on else "never"
-        return JSONResponse(body, headers={"X-Token-Expires": expires})
+        return JSONResponse(
+            body, headers={"X-Token-Expires": expires, "X-Chat-Context": str(s.num_ctx)}
+        )
 
     @app.post("/v1/infer")
     async def infer(request: Request):
@@ -344,6 +346,8 @@ def create_app(settings: Settings | None = None, ollama: Ollama | None = None) -
         messages = chat_messages(req)
         tools = ollama_tools(req)
         options = {"temperature": 0.2, "num_ctx": s.num_ctx, "num_predict": req.max_output_tokens}
+        if req.knowledge:  # cùng câu hỏi thì cùng câu trả lời
+            options |= {"temperature": 0, "seed": 42}
         usage = Usage(prompt_tokens=0, output_tokens=0, latency_ms=0)
         problem = ""
         for _attempt in range(1 + min(s.max_retries, 1)):

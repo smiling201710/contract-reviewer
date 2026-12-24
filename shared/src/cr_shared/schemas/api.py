@@ -33,6 +33,8 @@ ToolName = Literal[
 ]
 MAX_CHAT_MESSAGES = 24
 MAX_MESSAGE_CHARS = 6000
+MAX_CONTRACT_CHARS = 60000  # toàn văn hợp đồng trong ChatKnowledge
+MAX_KNOWLEDGE_ITEMS = 80
 
 
 class _Strict(BaseModel):
@@ -116,10 +118,24 @@ class ChatMessage(_Strict):
     tool_name: ToolName | None = None  # với role = "tool"
 
 
+class ChatKnowledge(_Strict):
+    """Nội dung đọc sẵn cho hỏi đáp: luật và Playbook trước, rồi toàn văn hợp đồng.
+
+    Giống hệt nhau giữa các câu hỏi của một hợp đồng, nên máy chủ dùng lại được phần đã đọc
+    (KV cache) và chỉ phải đọc thêm câu hỏi mới. Không đưa thứ hay đổi (rủi ro đang duyệt, giờ) vào.
+    """
+
+    laws: list[ContextItem] = Field(default=[], max_length=MAX_KNOWLEDGE_ITEMS)
+    playbook: list[ContextItem] = Field(default=[], max_length=MAX_KNOWLEDGE_ITEMS)
+    contract: str = Field(min_length=1, max_length=MAX_CONTRACT_CHARS)
+
+
 class ChatRequest(_Strict):
     api_version: str = API_VERSION
     request_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     meta: ContractMeta | None = None
+    # None: mô hình tự tra bằng công cụ. Chỉ gửi khi /v1/health có header X-Chat-Context.
+    knowledge: ChatKnowledge | None = None
     messages: list[ChatMessage] = Field(min_length=1, max_length=MAX_CHAT_MESSAGES)
     tools: list[ToolSpec] = Field(default=[], max_length=10)
     max_output_tokens: int = Field(default=1024, gt=0, le=4096)

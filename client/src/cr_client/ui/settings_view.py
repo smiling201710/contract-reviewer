@@ -15,6 +15,7 @@ from ..storage import protect
 from .fluent import (
     BodyLabel,
     CaptionLabel,
+    CheckBox,
     ComboBox,
     DoubleSpinBox,
     FluentIcon,
@@ -117,6 +118,12 @@ class SettingsView(QWidget):
         self.cert_box.setLayout(cert_row)
         form.addRow("Chứng chỉ máy khách", self.cert_box)
         form.addRow("Số yêu cầu song song", self.concurrency)
+        self.qa_full = CheckBox("Đọc sẵn cả hợp đồng để trả lời nhanh hơn", self)
+        self.qa_full.setToolTip(
+            "Bật: AI đọc luật, Playbook và cả hợp đồng một lần, các câu sau trả lời ngay.\n"
+            "Tắt: AI tra từng điều khoản cho mỗi câu hỏi. Hợp đồng quá dài tự dùng cách này."
+        )
+        form.addRow("Hỏi đáp", self.qa_full)
         form.addRow("Độ trễ giả lập (giây/điều khoản)", self.fake_latency)
         self.form = form
         form_box = QWidget(self)
@@ -171,7 +178,7 @@ class SettingsView(QWidget):
     def _update_rows(self) -> None:
         """Chỉ hiện các ô có tác dụng với chế độ đang chọn."""
         host = self.backend.currentData() == "HOST"
-        for w in (self.url, self.client_id, self.token, self.ca_box, self.cert_box):
+        for w in (self.url, self.client_id, self.token, self.ca_box, self.cert_box, self.qa_full):
             self.form.setRowVisible(w, host)
         self.form.setRowVisible(self.fake_latency, not host)
         self.token_state.setVisible(host)
@@ -187,6 +194,7 @@ class SettingsView(QWidget):
         self.client_cert.setText(s.client_cert)
         self.client_key.setText(s.client_key)
         self.concurrency.setValue(s.concurrency)
+        self.qa_full.setChecked(s.qa_full_context)
         self.fake_latency.setValue(s.fake_latency)
         self.token.clear()
         has = self.ctx.settings.has_token(s.client_id)
@@ -202,6 +210,7 @@ class SettingsView(QWidget):
             client_cert=self.client_cert.text().strip(),
             client_key=self.client_key.text().strip(),
             concurrency=self.concurrency.value(),
+            qa_full_context=self.qa_full.isChecked(),
             fake_latency=self.fake_latency.value(),
         )
 
