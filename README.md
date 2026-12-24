@@ -30,7 +30,9 @@ uv run python tools/fake_host_server.py --port 8765 --token dev-token
 ```
 
 Dữ liệu (SQLite + bản sao hợp đồng) nằm ở `%LOCALAPPDATA%\ContractReviewer`; đặt `CR_DATA_DIR`
-để dùng thư mục khác.
+để dùng thư mục khác. Cài đặt → **Bảo vệ dữ liệu trên máy này** → *Mã hóa thư mục dữ liệu* mã hóa
+cả thư mục bằng EFS của Windows (áp dụng ở lần mở sau; chỉ tài khoản Windows đó đọc được). Máy
+Windows Home không có EFS: bật BitLocker / Device Encryption cho ổ đĩa.
 
 ## Máy chủ suy luận (Module 8)
 
@@ -47,9 +49,27 @@ Máy chủ chạy trên chính máy có RTX 3060 12 GB. Hai cách chạy:
 
 ```bash
 bash host/scripts/make_certs.sh                 # CA nội bộ + chứng chỉ máy chủ (host/docker/secrets/)
-uv run python -m cr_host.tokens --file host/docker/secrets/tokens.txt add desktop-01   # in token 1 lần
-docker compose -f host/docker/compose.yaml up -d   # mặc định: ct-qwen35-9b-v2 (fine-tune)
+uv run python -m cr_host.tokens --file host/docker/secrets/tokens.txt add desktop-01   # in token 1 lần, hạn 180 ngày
+docker compose -f host/docker/compose.yaml up -d --build   # mặc định: ct-qwen35-9b-v2 (fine-tune)
+uv run python host/scripts/check_isolation.py   # kiểm 4 lớp cách ly trên container đang chạy
 ```
+
+Ba container: `ollama` và `gateway` chỉ nằm trong mạng internal (không có đường ra Internet);
+`edge` là relay TCP duy nhất công bố cổng 8443, chuyển nguyên byte TLS nên chỉ thấy bản mã.
+
+Token và chứng chỉ (chạy trong thư mục `contract-reviewer`, `T=--file host/docker/secrets/tokens.txt`):
+
+```bash
+uv run python -m cr_host.tokens $T list                  # client, hạn, cảnh báo sắp hết hạn
+uv run python -m cr_host.tokens $T rotate desktop-01     # token mới; token cũ còn dùng 7 ngày
+uv run python -m cr_host.tokens $T revoke desktop-01     # mất hiệu lực ngay, không cần khởi động lại
+uv run python -m cr_host.tokens $T prune                 # xóa dòng đã hết hạn
+bash host/scripts/make_certs.sh client desktop-01        # chứng chỉ máy khách cho mTLS
+CR_TLS_CLIENT_CA=/run/secrets/tls_client_ca docker compose -f host/docker/compose.yaml up -d gateway  # bật mTLS
+```
+
+Khi bật mTLS, máy khách cần cả token lẫn chứng chỉ (Cài đặt → Chứng chỉ máy khách: tệp `.crt` và
+`.key`). Ứng dụng hiện hạn token ở nút *Kiểm tra kết nối* và cảnh báo khi còn ≤ 14 ngày.
 
 **Quay về mô hình v1** (vẫn còn trong Ollama), chạy trong PowerShell ở thư mục `contract-reviewer`:
 
@@ -87,6 +107,7 @@ uv run python tools/make_dataset.py                 # data/eval (30 HĐ có nhã
 uv run python tools/eval.py --fake                  # kiểm công cụ đánh giá, không cần GPU
 uv run python tools/eval.py --ca host/docker/secrets/ca.crt --client-id <id> --token-file <tệp> \
   --out reports/eval.json                           # đánh giá với máy chủ thật
+uv run python tools/eval.py --data tests/fixtures/testcases ...  # trên bộ testcase (mô tả: README trong thư mục)
 ```
 
 Fine-tune QLoRA trong container (mạng tắt khi huấn luyện): xem đầu tệp
@@ -98,12 +119,17 @@ F1 0,80 trên 30 HĐ lối viết khác (`data/eval_v2`), v1 chỉ 0,51 (chi ti�
 ## Đóng gói
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File packaging\build.ps1   # build + tự kiểm bản .exe
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1              # build + tự kiểm bản .exe
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1 -Installer   # thêm trình cài đặt
 ```
 
 Kết quả: `build\dist\ContractReviewer\ContractReviewer.exe` (dạng thư mục, ~160 MB) kèm tệp
-SHA-256. Script tự chạy exe với `CR_SMOKE_TEST=1` (mở CSDL, chạy migration, mở hợp đồng mẫu). CI
-có job `package` làm đúng việc này.
+SHA-256. Script tự chạy exe với `CR_SMOKE_TEST=1` (mở CSDL, chạy migration, mở hợp đồng mẫu).
+`-Installer` dựng thêm `build\installer\ContractReviewer-<phiên bản>-setup.exe` bằng Inno Setup 6
+(`winget install JRSoftware.InnoSetup`): cài cho riêng người dùng, không cần quyền quản trị; gỡ cài
+đặt giữ lại thư mục dữ liệu. Script tự kiểm luôn trình cài đặt (cài im lặng vào thư mục tạm, chạy
+exe đã cài, gỡ). Chưa ký số: Windows SmartScreen có thể cảnh báo. CI có job `package` làm đúng
+các bước này.
 
 ## Phát triển
 
@@ -114,6 +140,7 @@ uv run pytest -m word                  # mở file xuất bằng Microsoft Word 
 uv run ruff check . ; uv run ruff format .
 uv run python tools/m1_async_demo.py   # demo asyncio.gather + Semaphore (Module 1)
 uv run python tools/make_fixtures.py   # sinh lại 3 hợp đồng mẫu hư cấu
+uv run python tools/make_testcases.py  # 3 bộ testcase (dịch vụ, lao động, mua bán) x 3 bản, có nhãn
 ```
 
 Thêm thư viện: `uv add <gói>` (vào đúng package `shared` hoặc `client` bằng `--package`),

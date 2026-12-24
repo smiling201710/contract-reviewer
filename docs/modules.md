@@ -9,7 +9,7 @@
 | 5 | Lưu trữ | SQLite + SQLAlchemy + Alembic + sqlite-vec, lịch sử, Playbook, cài đặt | **Xong** |
 | 6 | Nghiệp vụ & dữ liệu | Điều luật nguyên văn + hiệu lực theo ngày ký, dữ liệu tổng hợp có nhãn, dữ liệu SFT, bộ đánh giá | **Xong** |
 | 7 | Kiểm thử & đóng gói | Test hệ thống, PyInstaller + tự kiểm, job CI đóng gói | **Xong** (chưa có trình cài đặt .msi) |
-| 8 | Máy chủ suy luận | Gateway FastAPI + Ollama, TLS + token, Docker mạng đóng, spike S3, QLoRA | **Xong** (fine-tune QLoRA: F1 0,52 → 0,94 trên bộ đánh giá) |
+| 8 | Máy chủ suy luận | Gateway FastAPI + Ollama, TLS + token, Docker mạng đóng, spike S3, QLoRA | **Xong** (đang dùng `ct-qwen35-9b-v2`: F1 0,80 trên `data/eval_v2`, v1 chỉ 0,51) |
 
 ## Module 1 — Nền tảng
 
@@ -20,7 +20,9 @@
 | `shared/schemas` theo mục 3.1–3.2 | `document.py` (Span, Paragraph, ClauseItem), `review.py` (RiskFinding, ContractReviewResult…), `api.py` (InferRequest/Response, Embed, Health, Error — hợp đồng giao tiếp client–host) |
 | Script asyncio.gather + Semaphore, 10 điều khoản giả | `tools/m1_async_demo.py`: đỉnh song song 3/3, kết quả đúng thứ tự, ~1,5 s → **ĐẠT**; `tests/unit/test_concurrency.py` kiểm thêm lỗi giữa chừng hủy tác vụ còn lại |
 
-Lưu ý: CI chưa chạy trên GitHub vì repo chưa có remote/commit; khi push lần đầu, xem tab Actions.
+CI trên GitHub ([smiling201710/contract-reviewer](https://github.com/smiling201710/contract-reviewer)):
+lần chạy đầu 23/12/2026 (commit `5086122`) đạt cả job `test` (406 test, 3 test Word bỏ qua, độ phủ
+96%) và job `package`.
 
 ## Module 2 — Giao diện
 
@@ -87,7 +89,8 @@ kiểm chứng trích dẫn → trả lời; tối đa 8 bước, 120 s, chưa �
 | Gộp trùng | Cùng nhóm, cùng điều khoản, trích dẫn chồng nhau: giữ mức cao nhất và mọi căn cứ (`merger.py`). Câu lặp ở điều khoản khác vẫn báo riêng |
 | Câu ra lệnh cho AI trong hợp đồng | Luôn cảnh báo mức Cao kèm trích dẫn; chỉ thêm, không thay hay ẩn phát hiện khác (`rules/ai_instructions.py`) |
 | Số hiệu quy tắc trong prompt | Cố định như lúc fine-tune, không theo id trong CSDL (`prompt_rules`). Đo được ở `data/eval_ip`: lệch số thì sót 5/47 rủi ro, cố định thì sót 1/47 |
-| Hỏi đáp trên điều khoản dài | Điều khoản dài được đọc theo phần, lịch sử được cắt cho vừa `num_ctx` 8192; phần chưa đọc được báo cho người dùng. Trước khi nhận câu trả lời, client tự tìm nếu mô hình chưa tra gì, đọc điều khớp nhất, đọc nốt phần còn lại và đọc điều khoản được gọi tên trong câu hỏi |
+| Hỏi đáp đọc sẵn cả hợp đồng | Mặc định bật (`direct_qa.py`, `test_direct_qa.py`): luật → Playbook → toàn văn hợp đồng → hội thoại, phần đầu giống hệt nhau để dùng lại KV cache. Không vừa `num_ctx` 16384 hoặc máy chủ cũ thì tự dùng cách tra từng điều khoản. Tắt trong Cài đặt → Hỏi đáp |
+| Hỏi đáp trên điều khoản dài | Điều khoản dài được đọc theo phần, lịch sử được cắt cho vừa `num_ctx`; phần chưa đọc được báo cho người dùng. Trước khi nhận câu trả lời, client tự tìm nếu mô hình chưa tra gì, đọc điều khớp nhất, đọc nốt phần còn lại và đọc điều khoản được gọi tên trong câu hỏi |
 | Cache kết quả AI | Khóa gồm phiên bản prompt do `/v1/health` trả về; máy chủ cũ không trả thì khóa cũ vẫn dùng được. Cập nhật ứng dụng và gateway cùng lúc: ứng dụng cũ từ chối trường mới |
 
 ## Module 5 — Lưu trữ
@@ -101,6 +104,7 @@ kiểm chứng trích dẫn → trả lời; tối đa 8 bước, 120 s, chưa �
 | Playbook chỉnh được, có phiên bản | 5 playbook mặc định (Chung, Dịch vụ, Mua bán, Lao động, Bảo mật — 35 quy tắc); bật/tắt, sửa tham số, thêm/xóa đều tăng version; xuất/nhập JSON có kiểm tra, nhập lỗi không mất dữ liệu; khôi phục mặc định (`test_playbook_view_toggle_edit_import_export`: tắt quy tắc PHẠT thì lần phân tích sau không còn báo) |
 | Vector store | `knowledge_embeddings` + `vec_distance_cosine`; chỉ embed lại mục có nội dung thay đổi (`test_vector_index_knn_and_staleness`) |
 | Bảo mật | Token máy chủ lưu trong Windows Credential Manager (keyring), **không** nằm trong SQLite (`test_settings_roundtrip_and_token_in_secret_store`) |
+| Mã hóa dữ liệu trên máy | `storage/protect.py`: EFS cho cả thư mục dữ liệu (app.db, checkpoints.db, bản sao hợp đồng), bật ở Cài đặt, làm lúc khởi động trước khi mở CSDL; máy không có EFS thì khuyên BitLocker (`tests/unit/test_protect.py`; EFS thật đã thử ngày 23/12/2026: `cipher /c` báo tệp mới đã mã hóa) |
 
 Dữ liệu nằm ở `%LOCALAPPDATA%\ContractReviewer\` (`app.db`, `documents\<sha256>.docx`); đổi bằng
 biến môi trường `CR_DATA_DIR`.
@@ -120,12 +124,13 @@ biến môi trường `CR_DATA_DIR`.
 
 | Tiêu chí | Kết quả |
 |---|---|
-| Toàn bộ test | 248 test (`-m "not word"`) đạt; ruff sạch; `uv lock --check` đạt |
+| Toàn bộ test | 440 test (unit 357, ui 47, integration 5, host 31); `-m "not word"`: 436 đạt + 1 bỏ qua (EFS thật, bật bằng `CR_TEST_EFS=1`), độ phủ 96%; ruff sạch; `uv lock --check` đạt |
 | Test hệ thống với mô hình thật | `tools/eval.py` chạy cả ứng dụng (đồ thị, rule engine, RAG, verifier) qua HTTPS tới gateway thật |
 | Đóng gói | `packaging/contract_reviewer.spec` (PyInstaller 6.22.3, dạng thư mục, ~160 MB, không kèm mã máy chủ); `packaging/build.ps1` build rồi tự kiểm exe (`CR_SMOKE_TEST=1`: mở CSDL, chạy migration, mở HĐ mẫu; tệp không tồn tại → mã 3) và ghi SHA-256. Lỗi thật đã bắt được nhờ tự kiểm: PyInstaller bỏ tệp `.py` của migration Alembic |
-| CI | Thêm job `package` (windows-latest) chạy `build.ps1` sau job test |
+| CI | Thêm job `package` (windows-latest) cài Inno Setup rồi chạy `build.ps1 -Installer` sau job test |
+| Trình cài đặt | `packaging/installer.iss` (Inno Setup 6.7.3): cài cho riêng người dùng, không cần quyền quản trị, gỡ cài đặt giữ thư mục dữ liệu. `build.ps1 -Installer` tự kiểm: cài im lặng → chạy tự kiểm exe đã cài → gỡ |
 
-Chưa làm: trình cài đặt (.msi/Inno Setup) và ký số exe.
+Chưa làm: ký số exe và trình cài đặt (cần chứng chỉ ký mã thương mại).
 
 ## Module 8 — Máy chủ suy luận
 
@@ -133,7 +138,8 @@ Chưa làm: trình cài đặt (.msi/Inno Setup) và ký số exe.
 |---|---|
 | Gateway | `host/src/cr_host`: `/v1/infer` (ép JSON schema, thử lại khi sai schema → 422), `/v1/chat` (chặn công cụ lạ), `/v1/embed`, `/v1/health`; Bearer token (lưu SHA-256), hàng đợi giới hạn → 503 BUSY, giới hạn kích thước, hủy khi client ngắt; log chỉ siêu dữ liệu. `tests/host/test_gateway.py` (10 test) |
 | TLS + token, chạy thật | CA nội bộ (`make_certs.sh`); kiểm thật: không token → 401, sai CA → từ chối kết nối, đúng → 200 `gpu_ok: true` |
-| Docker mạng đóng | `host/docker/compose.yaml`: Ollama ở mạng `internal`, mô hình gắn chỉ đọc, gateway `read_only` + `cap_drop: ALL`, image ghim digest. Chờ người dùng cài WSL/Docker (`install_host_windows.ps1`) |
+| Docker mạng đóng | `host/docker/compose.yaml`: Ollama và gateway chỉ ở mạng `internal`; relay `edge` (`cr_host.relay`) là container duy nhất công bố cổng, chuyển nguyên byte TLS. Mô hình gắn chỉ đọc, gateway `read_only` + `cap_drop: ALL`, image ghim digest. `host/scripts/check_isolation.py` kiểm 4 lớp trên container đang chạy |
+| Token và mTLS | Token có hạn (mặc định 180 ngày), `rotate` (token cũ còn 7 ngày), `prune`; hết hạn → 401 kèm ngày; hạn gửi về client qua header `X-Token-Expires`. mTLS tùy chọn (`CR_TLS_CLIENT_CA`, `make_certs.sh client <mã máy>`). `tests/host/test_tokens_expiry.py`, `test_relay_mtls.py` (chứng chỉ thật, uvicorn thật, qua relay) |
 | Spike S3 (9 HĐ, prompt p2, Ollama 0.40.25, RTX 3060) | xem bảng dưới → chọn **qwen3.5:9b** |
 | QLoRA | `host/finetune/`: Dockerfile (PyTorch CUDA 12.6 ghim digest, gói khóa hash), `download_base.py` (theo SHA commit), `train_qlora.py` (NF4, LoRA chỉ phần ngôn ngữ, loss chỉ trên câu trả lời, bỏ mẫu quá dài), `export_ollama.py` (LoRA → GGUF bằng llama.cpp b13171 → Modelfile `ADAPTER`). Huấn luyện chạy `network_mode: none` |
 
@@ -169,7 +175,9 @@ CONFIDENTIALITY…). Đây là số đo nền để so sánh sau khi fine-tune Q
 Huấn luyện trong container `host/finetune` (mạng tắt), Qwen/Qwen3.5-9B@`c2022362…`, 2.020 mẫu
 train / 219 val (40 HĐ riêng), 2 epoch = 254 bước, LoRA r16/α32 trên mọi lớp tuyến tính của phần
 chữ (43,3 triệu tham số), RTX 3060 qua WSL: 7 giờ 18 phút. `eval_loss`: 0,0118 (bước 50) → 0,0076
-→ 0,0064 → 0,0063 → **0,0063** (bước 250, tốt nhất); không thấy dấu hiệu học thuộc.
+→ 0,0064 → 0,0063 → **0,0063** (bước 250, tốt nhất). eval_loss không tăng lại, nhưng điều đó không
+chứng minh mô hình không học thuộc: tập val v1 trùng khuôn câu với tập train, nên loss thấp đo trí nhớ
+(đây là lý do làm dữ liệu v2, xem mục cuối).
 
 Đưa vào Ollama: Ollama 0.40 bỏ `ADAPTER` và không lượng tử hóa safetensors sang Q4_K_M, nên
 `merge_lora.py` gộp LoRA từng shard → `convert_hf_to_gguf.py` (bf16) → `llama-quantize` Q4_K_M

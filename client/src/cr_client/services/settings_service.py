@@ -65,7 +65,10 @@ class ConnectionSettings:
     host_url: str = "https://127.0.0.1:8443"
     client_id: str = "desktop-01"
     ca_cert: str = ""
+    client_cert: str = ""  # mTLS: chứng chỉ máy khách (PEM), chỉ cần khi máy chủ bật
+    client_key: str = ""
     concurrency: int = 2
+    qa_full_context: bool = True  # hỏi đáp đọc sẵn cả hợp đồng; tắt: tra từng điều khoản như trước
     fake_latency: float = 0.6  # giây/điều khoản ở chế độ giả lập (để thấy tiến độ và nút Hủy)
 
 
@@ -81,7 +84,10 @@ class SettingsService:
             host_url=self.repo.get("host_url", d.host_url) or d.host_url,
             client_id=self.repo.get("client_id", d.client_id) or d.client_id,
             ca_cert=self.repo.get("ca_cert", d.ca_cert) or "",
+            client_cert=self.repo.get("client_cert", d.client_cert) or "",
+            client_key=self.repo.get("client_key", d.client_key) or "",
             concurrency=int(self.repo.get("concurrency", str(d.concurrency))),
+            qa_full_context=self.repo.get("qa_full_context", "True") != "False",
             fake_latency=float(self.repo.get("fake_latency", str(d.fake_latency))),
         )
 
@@ -92,7 +98,12 @@ class SettingsService:
             check_url(s.host_url)
         if not 1 <= s.concurrency <= 8:
             raise ValueError("Số yêu cầu song song phải từ 1 đến 8")
-        for key in ("backend", "host_url", "client_id", "ca_cert", "concurrency", "fake_latency"):
+        if bool(s.client_cert) != bool(s.client_key):
+            raise ValueError(
+                "Chứng chỉ máy khách và khóa phải chọn cùng nhau, hoặc để trống cả hai."
+            )
+        keys = ("backend", "host_url", "client_id", "ca_cert", "client_cert", "client_key")
+        for key in (*keys, "concurrency", "qa_full_context", "fake_latency"):
             self.repo.set(key, str(getattr(s, key)))
         if token is not None:
             if token:
@@ -114,4 +125,11 @@ class SettingsService:
         token = self.secrets.get(self._token_name(s.client_id))
         if not token:
             raise ValueError("Chưa nhập token truy cập máy chủ (Cài đặt → Kết nối).")
-        return HttpHostClient(s.host_url, token, client_id=s.client_id, ca_cert=s.ca_cert or None)
+        return HttpHostClient(
+            s.host_url,
+            token,
+            client_id=s.client_id,
+            ca_cert=s.ca_cert or None,
+            client_cert=s.client_cert or None,
+            client_key=s.client_key or None,
+        )

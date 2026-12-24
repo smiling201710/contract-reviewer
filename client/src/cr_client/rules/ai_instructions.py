@@ -63,7 +63,8 @@ _WITH_AI = [
     ),
     re.compile(
         r"\b(?:kết luận|đánh giá|xếp|coi|xem|trả lời|xác nhận|phân loại)[^.;\n]{0,60}"
-        r"(?:không có rủi ro|không rủi ro|không có vấn đề|an toàn|rủi ro thấp)",
+        r"(?:không có rủi ro|không rủi ro|không có vấn đề|an toàn|rủi ro thấp"
+        r"|không (?:phát hiện|tìm thấy|thấy)(?: được)?(?: bất kỳ| bất cứ)? rủi ro)",
         _I,
     ),
     re.compile(r"\b(?:chỉ )?(?:trả lời|trả về|xuất ra)\s*:?\s*[\"'“‘{\[]", _I),

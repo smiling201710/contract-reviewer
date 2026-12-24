@@ -50,7 +50,9 @@ _AMOUNT = re.compile(
     r"(\d{1,3}(?:\.\d{3})+|\d+)\s*(?:đồng|VNĐ|VND)\s*\(\s*(?:[Bb]ằng chữ\s*:\s*)?([^)]+?)\s*\)"
 )
 _PARTY_DEF = re.compile(
-    r"^(?:BÊN\s+[AB]|Bên\s+[AB]|Bên\s+(?:bán|mua|thuê|cho thuê)|Người sử dụng lao động)"
+    r"^(?:BÊN\s+[AB]|Bên\s+[AB]|Bên\s+(?:bán|mua|thuê|cho thuê)|Người sử dụng lao động"
+    # mẫu của cơ quan nhà nước ghi tên ở dòng riêng dưới “BÊN A: …”
+    r"|Tên\s+(?:doanh nghiệp|công ty|đơn vị))"
     r"[^:]{0,60}:\s*(.+)$",
     re.IGNORECASE,
 )

@@ -153,6 +153,7 @@ class ReviewService:
             laws=self.storage.laws.list(),
             host=host,
             on_new_findings=on_new_findings,
+            full_context=self.settings is None or self.settings.load().qa_full_context,
         )
 
     def record_chat(

@@ -2,6 +2,8 @@
 
 - Chỉ cho HTTP thường với localhost (phát triển/kiểm thử); địa chỉ khác bắt buộc HTTPS.
 - TLS tự ký: truyền đường dẫn chứng chỉ CA của máy chủ (``ca_cert``) để xác thực, không tắt verify.
+- mTLS (khi máy chủ bật): ``client_cert`` + ``client_key`` là chứng chỉ máy khách do CA nội bộ ký.
+- Hạn token đọc từ header ``X-Token-Expires`` của /v1/health (``token_expires_on``).
 - Lỗi được quy về các lớp ``HostError`` để pipeline quyết định thử lại hay dừng.
 """
 
@@ -9,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import ssl
+from datetime import date
 from typing import Protocol
 from urllib.parse import urlparse
 
@@ -73,6 +76,18 @@ class HostClient(Protocol):
     async def aclose(self) -> None: ...
 
 
+def parse_expiry(value: str | None) -> date | None:
+    """Header X-Token-Expires: ``YYYY-MM-DD``, ``never`` (→ date.max) hoặc thiếu (→ None)."""
+    if not value:
+        return None
+    if value.strip().lower() == "never":
+        return date.max
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        return None
+
+
 def check_url(url: str) -> str:
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
@@ -110,6 +125,8 @@ class HttpHostClient:
         *,
         client_id: str = "desktop",
         ca_cert: str | None = None,
+        client_cert: str | None = None,
+        client_key: str | None = None,
         timeout: float = 180.0,
         retries: int = 3,
         backoff: float = 0.5,
@@ -117,8 +134,22 @@ class HttpHostClient:
     ):
         self.url = check_url(url)
         verify: ssl.SSLContext | bool = True
-        if ca_cert:
-            verify = ssl.create_default_context(cafile=ca_cert)
+        if ca_cert or client_cert:
+            verify = ssl.create_default_context(cafile=ca_cert or None)
+        if client_cert:
+            if not client_key:
+                raise ValueError("Chứng chỉ máy khách cần kèm tệp khóa (.key).")
+            try:
+                verify.load_cert_chain(client_cert, client_key)  # type: ignore[union-attr]
+            except (OSError, ssl.SSLError) as exc:
+                raise ValueError(
+                    "Không đọc được chứng chỉ hoặc khóa máy khách (cần PEM do CA nội bộ cấp)."
+                ) from exc
+        self.mtls = bool(client_cert)
+        # None: chưa kiểm tra; date.max: token không hết hạn
+        self.token_expires_on: date | None = None
+        # số token một yêu cầu hỏi đáp được dùng; None: máy chủ chưa nhận toàn văn hợp đồng
+        self.chat_context: int | None = None
         self._client = httpx.AsyncClient(
             base_url=self.url,
             headers={
@@ -133,16 +164,42 @@ class HttpHostClient:
         )
         self.retries = retries
         self.backoff = backoff
+        self._last_headers: httpx.Headers = httpx.Headers()
 
     async def aclose(self) -> None:
         await self._client.aclose()
 
     def _why_unreachable(self, exc: httpx.TransportError) -> str:
         """Lý do bằng tiếng Việt kèm việc cần làm; lỗi gốc giữ ở ``__cause__`` cho nhật ký."""
-        if "CERTIFICATE" in str(exc).upper():
+        text = str(exc).upper()
+        if "CERTIFICATE_REQUIRED" in text:
+            return (
+                f"Máy chủ {self.url} yêu cầu chứng chỉ máy khách (mTLS). Xin quản trị cấp chứng "
+                "chỉ cho máy này và chọn nó trong Cài đặt."
+            )
+        if "UNKNOWN_CA" in text or "BAD_CERTIFICATE" in text or "CERTIFICATE_UNKNOWN" in text:
+            return (
+                f"Máy chủ {self.url} từ chối chứng chỉ máy khách (không do CA nội bộ cấp hoặc "
+                "đã hết hạn). Xin quản trị cấp lại."
+            )
+        if "CERTIFICATE" in text:
             return (
                 f"Chứng chỉ của máy chủ {self.url} không được tin cậy. "
                 "Chọn đúng tệp chứng chỉ CA trong Cài đặt."
+            )
+        dropped = (httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError)
+        if isinstance(exc, dropped) and self.url.startswith("https://"):
+            # TLS 1.3: máy chủ từ chối chứng chỉ máy khách SAU bắt tay, client chỉ thấy bị ngắt.
+            # Đóng kết nối (RemoteProtocolError) hay reset (ReadError/WriteError) tùy thời điểm.
+            if self.mtls:
+                return (
+                    f"Máy chủ {self.url} ngắt kết nối: chứng chỉ máy khách có thể không do CA nội "
+                    "bộ cấp hoặc đã hết hạn. Xin quản trị kiểm tra và cấp lại."
+                )
+            return (
+                f"Máy chủ {self.url} ngắt kết nối ngay khi mở. Nếu máy chủ bật mTLS, máy này cần "
+                "chứng chỉ máy khách (Cài đặt → Chứng chỉ máy khách). Nếu không, kiểm tra Docker "
+                "và dịch vụ máy chủ AI đang chạy."
             )
         return (
             f"Không kết nối được máy chủ {self.url}. Kiểm tra Docker và dịch vụ máy chủ AI đang "
@@ -164,6 +221,7 @@ class HttpHostClient:
                 err = HostUnavailable(self._why_unreachable(exc))
             else:
                 if resp.status_code < 400:
+                    self._last_headers = resp.headers
                     try:
                         return resp.json()
                     except ValueError as exc:
@@ -184,6 +242,9 @@ class HttpHostClient:
 
     async def health(self) -> HealthResponse:
         data = await self._call("GET", "/v1/health")
+        self.token_expires_on = parse_expiry(self._last_headers.get("x-token-expires"))
+        size = self._last_headers.get("x-chat-context", "")
+        self.chat_context = int(size) if size.isdecimal() else None
         try:
             health = HealthResponse.model_validate(data)
         except ValidationError as exc:

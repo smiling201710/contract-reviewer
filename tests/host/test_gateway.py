@@ -21,7 +21,15 @@ from cr_host.auth import hash_token
 from cr_host.config import Settings
 from cr_host.ollama import Ollama
 from cr_host.prompts import PROMPT_VERSION
-from cr_shared.schemas import ChatMessage, ChatRequest, ClauseItem, InferRequest, ToolSpec
+from cr_shared.schemas import (
+    ChatKnowledge,
+    ChatMessage,
+    ChatRequest,
+    ClauseItem,
+    ContextItem,
+    InferRequest,
+    ToolSpec,
+)
 
 from tests.conftest import load
 
@@ -316,3 +324,26 @@ def test_tokens_cli(tmp_path, capsys):
     assert tokens_cli.main(["--file", str(f), "revoke", "desktop-1"]) == 0
     assert "desktop-1" not in f.read_text()
     assert tokens_cli.main(["--file", str(f), "add", "bad id!"]) == 2
+
+
+def test_chat_with_whole_contract(env):
+    fake = env["fake"]
+    fake.chat_replies = [{"role": "assistant", "content": "Trong 30 ngày [c03]."}]
+    knowledge = ChatKnowledge(
+        laws=[ContextItem(kind="LAW_ARTICLE", ref_id="law:LTM2005-301", text="Mức phạt tối đa 8%")],
+        playbook=[ContextItem(kind="PLAYBOOK_RULE", ref_id="rule:1", text="Phạt không quá 8%")],
+        contract="[c03] Điều 3. Thanh toán\nTrong 30 ngày.",
+    )
+    req = _chat_req().model_copy(update={"knowledge": knowledge})
+
+    async def health_then_chat(c):
+        await c.health()
+        return c.chat_context, await c.chat(req)
+
+    context, r = run(_call(env, health_then_chat))
+    assert context == 8192 and r.message.content.startswith("Trong 30 ngày")
+    body = [c["body"] for c in fake.calls if c["path"] == "/api/chat"][-1]
+    system, contract = (m["content"] for m in body["messages"][:2])
+    assert system.index("Mức phạt tối đa 8%") < system.index("Phạt không quá 8%")
+    assert "Trong 30 ngày." in contract
+    assert body["options"]["temperature"] == 0 and body["options"]["num_ctx"] == 8192

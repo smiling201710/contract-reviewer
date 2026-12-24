@@ -182,6 +182,44 @@ def test_party_names():
     assert [f.exact_quote for f in res.findings] == ["Công ty TNHH Ánh Trăng"]
 
 
+def test_party_names_on_own_line_as_in_official_templates():
+    """Mẫu của Bộ Nội vụ: “BÊN B: BÊN CUNG ỨNG DỊCH VỤ” rồi “Tên doanh nghiệp: …” ở dòng dưới."""
+    texts = [
+        "HỢP ĐỒNG DỊCH VỤ",
+        "BÊN A: BÊN SỬ DỤNG DỊCH VỤ",
+        "Cơ quan, đơn vị: Trung tâm Lưu trữ Mẫu",
+        "BÊN B: BÊN CUNG ỨNG DỊCH VỤ",
+        "Tên doanh nghiệp: Công ty TNHH Sao Mai",
+        "Điều 1. Nội dung",
+        "Công ty TNHH Sao Mai cung cấp dịch vụ.",
+        "Điều 2. Giám sát",
+        "Công ty TNHH Ánh Trăng giám sát việc thực hiện.",
+    ]
+    res = run(texts, rule("party_names", min_similarity=85))
+    assert [f.exact_quote for f in res.findings] == ["Công ty TNHH Ánh Trăng"]
+
+
+@pytest.mark.parametrize("ctype", ["SERVICE", "LABOR"])
+def test_termination_described_as_breach_is_not_a_right(ctype):
+    """“Đơn phương chấm dứt hợp đồng trái quy định” (mẫu 05/2023/TT-BNV) mô tả một vi phạm."""
+    paras, clauses = doc_from_texts(
+        [
+            "HỢP ĐỒNG",
+            "Điều 4. Vi phạm hợp đồng",
+            "Bên B bị coi là vi phạm hợp đồng khi: c) Đơn phương chấm dứt hợp đồng trái quy định.",
+            "Điều 5. Chấm dứt",
+            "Bên A có quyền đơn phương chấm dứt hợp đồng mà không cần báo trước.",
+        ]
+    )
+    meta = ContractMeta(contract_type=ctype, is_commercial=ctype != "LABOR", our_party="A")
+    found = [
+        f.exact_quote
+        for f in RuleEngine(default_rules(ctype)[1]).run(paras, clauses, meta).findings
+        if f.category == "TERMINATION"
+    ]
+    assert found == ["đơn phương chấm dứt hợp đồng mà không cần báo trước"]
+
+
 def test_number_limit_min_max_and_keywords():
     texts = [
         "HỢP ĐỒNG",
