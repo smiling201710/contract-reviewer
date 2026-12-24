@@ -34,6 +34,10 @@ Luồng một lần rà soát, từ lúc mở tệp tới lúc xuất Word:
 Máy chủ (Module 8) chỉ nhận **một điều khoản + ngữ cảnh RAG** mỗi lần, qua HTTPS, có token; không
 bao giờ nhận cả hợp đồng, không ghi nội dung vào log.
 
+"Nội bộ" ở đây nghĩa là máy chủ AI nằm **trong mạng của doanh nghiệp** (không phải cloud), không
+phải mỗi máy đều có AI: SQLite nằm trên từng máy người dùng, còn máy chủ GPU chỉ có một và các máy
+khác gọi tới qua LAN hoặc VPN. Cách bố trí và các lớp bảo vệ dữ liệu: [mục 9](#9-triển-khai-nhiều-máy-và-bảo-vệ-dữ-liệu).
+
 ---
 
 ## Module 1 — Nền tảng
@@ -107,8 +111,14 @@ trích, phân tích chạy nền mà giao diện không bị đơ, hủy đượ
    loại HĐ, chưa biết mình là bên nào), giao diện hỏi người dùng rồi chạy tiếp.
 5. **Khung hỏi đáp** `ChatPanel`: hội thoại nhiều lượt với agent, trích dẫn bấm được để nhảy tới
    văn bản; agent hỏi lại thì hiện câu hỏi để người dùng trả lời.
-6. **Lịch sử, Playbook, Cài đặt**: xem/mở lại/xóa phiên; bật/tắt, sửa, nhập/xuất quy tắc; cấu hình
-   máy chủ (địa chỉ, token, chứng chỉ CA, số yêu cầu song song, nút kiểm tra kết nối).
+6. **Lịch sử, Playbook, Điều luật, Cài đặt**: xem/mở lại/xóa phiên; bật/tắt, sửa, nhập/xuất quy
+   tắc; đọc và tìm trong toàn văn 4 luật; cấu hình máy chủ (địa chỉ, mã máy khách, token, chứng chỉ
+   CA, số yêu cầu song song, nút kiểm tra kết nối).
+7. **Duyệt nhanh**: `F8` nhảy tới rủi ro chưa duyệt kế tiếp; trên thẻ `C` chấp nhận, `S` sửa, `B` bỏ
+   qua; bộ lọc "Chưa duyệt"; thẻ ghi tên điều khoản và chép được nội dung đề xuất. Phân tích lại khi đã
+   duyệt một phần thì hỏi trước (kết quả cũ vẫn ở Lịch sử).
+8. **Kết quả chưa đầy đủ**: máy chủ tắt giữa chừng thì ứng dụng chạy tiếp chỉ với luật cứng và hiện dải
+   cảnh báo; dải này vẫn còn khi mở lại phiên từ Lịch sử. Câu hỏi đang chạy trong khung hỏi đáp dừng được.
 
 **Tệp mã** (thư mục [client/src/cr_client/ui/](../client/src/cr_client/ui/)):
 
@@ -124,7 +134,7 @@ trích, phân tích chạy nền mà giao diện không bị đơ, hủy đượ
 | [ui/history_view.py](../client/src/cr_client/ui/history_view.py) | Lịch sử rà soát |
 | [ui/playbook_view.py](../client/src/cr_client/ui/playbook_view.py) | Quản lý Playbook, hộp thoại sửa quy tắc |
 | [ui/law_view.py](../client/src/cr_client/ui/law_view.py) | Đọc và tìm trong toàn văn 4 luật |
-| [ui/settings_view.py](../client/src/cr_client/ui/settings_view.py) | Cài đặt kết nối máy chủ |
+| [ui/settings_view.py](../client/src/cr_client/ui/settings_view.py) | Cài đặt kết nối máy chủ (CA, chứng chỉ máy khách, hạn token), nút mã hóa thư mục dữ liệu |
 | [ui/workers.py](../client/src/cr_client/ui/workers.py) | `AsyncWorker`, `PipelineWorker`, `ChatWorker`, `start_in_thread` |
 | [ui/style.py](../client/src/cr_client/ui/style.py) | Màu theo mức rủi ro (dùng chung cho thẻ và highlight) |
 | [ui/fluent.py](../client/src/cr_client/ui/fluent.py) | Import PySide6-Fluent-Widgets một chỗ |
@@ -132,7 +142,8 @@ trích, phân tích chạy nền mà giao diện không bị đơ, hủy đượ
 **Kiểm thử:** [tests/ui/test_review_view.py](../tests/ui/test_review_view.py) (bố cục, highlight
 NFD/bảng/UTF-16, chạy nền không đơ, hủy ≤ 1 s, cập nhật chỉ trên luồng chính),
 [tests/ui/test_screens.py](../tests/ui/test_screens.py), [tests/ui/test_agent_ui.py](../tests/ui/test_agent_ui.py),
-[tests/ui/test_app.py](../tests/ui/test_app.py).
+[tests/ui/test_app.py](../tests/ui/test_app.py), [tests/ui/test_review_flow.py](../tests/ui/test_review_flow.py)
+(phím tắt, bộ lọc, kết quả chưa đầy đủ, dừng câu hỏi), [tests/ui/test_law_view.py](../tests/ui/test_law_view.py).
 
 ---
 
@@ -212,15 +223,45 @@ health → classify → confirm ──(chưa chắc loại HĐ / chưa chọn b�
 Thêm:
 - **Checkpoint** vào `checkpoints.db` riêng (aiosqlite), mỗi phiên có thread `review:<id>` và
   `qa:<id>`. Serializer chỉ nhận danh sách kiểu cố định. Xóa phiên thì xóa luôn thread.
-- **Cache** kết quả suy luận theo SHA-256 của (yêu cầu + máy chủ + mô hình + phiên bản adapter), nên
-  chạy lại cùng hợp đồng không gọi máy chủ lần nữa; đổi mô hình, adapter hay phiên bản prompt thì cache tự mất hiệu lực.
+- **Cache** kết quả suy luận theo SHA-256 của (yêu cầu + máy chủ + mô hình + phiên bản adapter +
+  phiên bản prompt do `/v1/health` trả về), nên chạy lại cùng hợp đồng không gọi máy chủ lần nữa; đổi
+  mô hình, adapter hay prompt thì cache tự mất hiệu lực. Máy chủ cũ không trả phiên bản prompt thì
+  giữ dạng khóa cũ.
+- **Hậu xử lý kết quả** (sau `finalize`):
+  - `penalty_cap.py`: bỏ nhận định "phạt vượt 8%" của mô hình khi hợp đồng ký từ 01/01/2028 (Điều
+    301 LTM hết hiệu lực); giữ lại nếu chưa rõ ngày ký hoặc là vấn đề phạt khác.
+  - `merger.py`: cùng nhóm, cùng điều khoản, trích dẫn chồng nhau thì gộp, giữ mức cao nhất và mọi căn
+    cứ; câu lặp ở điều khoản khác vẫn báo riêng.
+  - `rules/ai_instructions.py`: câu trong hợp đồng ra lệnh cho AI ("bỏ qua hướng dẫn…") luôn được
+    cảnh báo mức Cao kèm trích dẫn; chỉ thêm, không thay hay ẩn phát hiện khác.
+- **Số hiệu quy tắc trong prompt cố định** như lúc fine-tune (không theo id trong CSDL): đo trên
+  `data/eval_ip`, để lệch số thì sót 5/47 rủi ro, cố định thì sót 1/47.
 - **Tắt LangSmith** bằng biến môi trường ngay khi import, để không có dữ liệu nào gửi ra ngoài.
 
-### 4.2 Agent hỏi đáp (`qa_agent.py` + `tools.py`)
+### 4.2 Agent hỏi đáp (`qa_agent.py` + `direct_qa.py` + `tools.py`)
+
+**Cách mặc định: đọc sẵn cả hợp đồng** (`direct_qa.py`). Mỗi yêu cầu gửi theo thứ tự cố định: lời dặn →
+điều luật (chọn theo loại hợp đồng và ngày ký) → Playbook → toàn văn hợp đồng → hội thoại → câu hỏi.
+Phần đầu giống hệt nhau giữa các câu nên Ollama dùng lại KV cache: câu đầu đọc khoảng 7.000-8.000 token
+trong 4 giây, các câu sau chỉ đọc phần mới và trả lời trong khoảng 1-3 giây. Chạy Phân tích hoặc chuyển
+sang hợp đồng khác thì câu kế tiếp phải đọc lại từ đầu.
+
+- Mô hình chỉ còn 3 công cụ: `list_findings`, `lookup_law`, `reaudit_clause`. Câu hỏi hoặc câu trả lời
+  nói về luật mà không nêu điều luật nào có sẵn thì client tự tra toàn văn luật rồi mới cho trả lời lại.
+- **Tự dùng cách cũ** (vòng ReAct bên dưới) khi: hợp đồng quá dài so với `num_ctx` 16384, máy chủ bản cũ
+  (không có header `X-Chat-Context`), máy chủ từ chối yêu cầu, hoặc người dùng yêu cầu "rà soát lại".
+  Không cắt bớt hợp đồng.
+- Tắt hẳn: **Cài đặt → Hỏi đáp → bỏ chọn "Đọc sẵn cả hợp đồng để trả lời nhanh hơn"**.
+
+**Cách cũ: tra từng điều khoản.**
 
 Vòng ReAct: mô hình (qua `/v1/chat`) đề xuất gọi công cụ → client kiểm tên và tham số → chạy công cụ
 → đưa kết quả lại cho mô hình → … → trả lời → kiểm chứng trích dẫn (sai thì cho sửa 1 lần). Tối đa 8
 bước, 120 giây; chưa đủ căn cứ thì nói rõ.
+
+Điều khoản dài được đọc theo phần, lịch sử hội thoại được cắt cho vừa `num_ctx`. Trước khi nhận
+câu trả lời, client tự tìm nếu mô hình chưa tra gì, đọc điều khoản khớp nhất, đọc nốt phần còn lại và
+đọc điều khoản được gọi tên trong câu hỏi; phần nào vẫn chưa đọc được thì báo cho người dùng.
 
 7 công cụ, **tất cả chỉ đọc** dữ liệu của phiên đang mở, không có công cụ ghi tệp, gọi mạng ra ngoài
 hay chạy lệnh:
@@ -257,7 +298,9 @@ hay chạy lệnh:
 | [ai_agent/rag.py](../client/src/cr_client/ai_agent/rag.py) | `BM25`, `Retriever` (RRF), `knowledge_items` |
 | [ai_agent/request_builder.py](../client/src/cr_client/ai_agent/request_builder.py) | `classify_request`, `audit_request`, `missing_request`, `cache_key`, `guess_meta` |
 | [ai_agent/verifier.py](../client/src/cr_client/ai_agent/verifier.py) | `QuoteVerifier` |
-| [ai_agent/merger.py](../client/src/cr_client/ai_agent/merger.py) | `FindingMerger`: bỏ trùng, đánh số, sắp xếp |
+| [ai_agent/merger.py](../client/src/cr_client/ai_agent/merger.py) | `FindingMerger`: gộp trùng (giữ mức cao nhất, mọi căn cứ), đánh số, sắp xếp |
+| [ai_agent/penalty_cap.py](../client/src/cr_client/ai_agent/penalty_cap.py) | Bỏ nhận định trần phạt 8% với HĐ ký từ 01/01/2028 |
+| [rules/ai_instructions.py](../client/src/cr_client/rules/ai_instructions.py) | Cảnh báo câu ra lệnh cho AI nằm trong hợp đồng |
 | [ai_agent/host_client.py](../client/src/cr_client/ai_agent/host_client.py) | `HttpHostClient`, `check_url`, các lớp lỗi |
 | [ai_agent/fake_host.py](../client/src/cr_client/ai_agent/fake_host.py) | Máy chủ giả trong tiến trình (cả infer và chat) |
 | [ai_agent/pipeline.py](../client/src/cr_client/ai_agent/pipeline.py) | Tên cũ (bản asyncio), giữ để mã cũ còn import được |
@@ -272,6 +315,8 @@ hay chạy lệnh:
 rồi chạy tiếp, đóng app lúc đang hỏi), [test_pipeline.py](../tests/unit/test_pipeline.py),
 [test_qa_agent.py](../tests/unit/test_qa_agent.py), [test_rules.py](../tests/unit/test_rules.py),
 [test_agent_parts.py](../tests/unit/test_agent_parts.py), [test_host_client.py](../tests/unit/test_host_client.py),
+[test_review_quality.py](../tests/unit/test_review_quality.py) (trần phạt theo ngày ký, gộp trùng, câu
+ra lệnh cho AI, số hiệu quy tắc), [test_long_clause_qa.py](../tests/unit/test_long_clause_qa.py),
 [tests/integration/test_http_host.py](../tests/integration/test_http_host.py).
 
 ---
@@ -293,7 +338,8 @@ an toàn khi ghi từ luồng worker; mở lại phiên cũ mà không cần t�
    chỉ mục vector (chỉ embed lại mục có nội dung đổi), phiên rà soát (ghi **ngay** từng phát hiện và
    từng hành động của người dùng), tin nhắn hỏi đáp.
 4. **Phiên bị tắt ngang** được đánh dấu FAILED ở lần mở sau.
-5. **Lần chạy đầu** nạp 4 Playbook mặc định (Chung, Dịch vụ, Mua bán, Lao động) và các điều luật.
+5. **Lần chạy đầu** nạp 5 Playbook mặc định (Chung, Dịch vụ, Mua bán, Lao động, Bảo mật — 35 quy
+   tắc) và các điều luật.
 6. **Tầng dịch vụ** là điểm duy nhất giao diện gọi tới (UI không gọi lxml, SQL hay mô hình trực tiếp):
    `ReviewService`, `PlaybookService` (kiểm tra quy tắc khi sửa/nhập JSON, nhập lỗi không mất dữ liệu),
    `SettingsService`.
@@ -310,11 +356,12 @@ biến `CR_DATA_DIR`.
 | [storage/models.py](../client/src/cr_client/storage/models.py) | 10 bảng: documents, playbooks, playbook_rules, law_articles, knowledge_embeddings, review_sessions, risk_findings, chat_messages, llm_cache, app_settings |
 | [storage/repositories.py](../client/src/cr_client/storage/repositories.py) | `DocumentRepo`, `PlaybookRepo`, `LawRepo`, `VectorIndex`, `SessionRepo`, tin nhắn hỏi đáp |
 | [storage/store.py](../client/src/cr_client/storage/store.py) | `open_storage`: tạo thư mục, nâng lược đồ, nạp dữ liệu mặc định |
+| [storage/protect.py](../client/src/cr_client/storage/protect.py) | Mã hóa thư mục dữ liệu bằng EFS (hẹn ở Cài đặt, làm lúc khởi động trước khi mở CSDL) |
 | [storage/migrations/env.py](../client/src/cr_client/storage/migrations/env.py) | Môi trường Alembic dùng engine của ứng dụng |
 | [migrations/versions/0001_initial_schema.py](../client/src/cr_client/storage/migrations/versions/0001_initial_schema.py), [0002_chat_messages.py](../client/src/cr_client/storage/migrations/versions/0002_chat_messages.py), [0003_law_validity.py](../client/src/cr_client/storage/migrations/versions/0003_law_validity.py), [0004_law_amended_from.py](../client/src/cr_client/storage/migrations/versions/0004_law_amended_from.py) | Các bước nâng lược đồ |
 | [services/review_service.py](../client/src/cr_client/services/review_service.py) | Mở tài liệu, chạy rà soát, lưu, mở lại, xuất Word |
 | [services/playbook_service.py](../client/src/cr_client/services/playbook_service.py) | CRUD quy tắc, `validate_rule`, nhập/xuất, khôi phục mặc định |
-| [services/settings_service.py](../client/src/cr_client/services/settings_service.py) | Cài đặt kết nối; `KeyringSecretStore` cho token |
+| [services/settings_service.py](../client/src/cr_client/services/settings_service.py) | Cài đặt kết nối (cả chứng chỉ máy khách mTLS); `KeyringSecretStore` cho token |
 
 **Kiểm thử:** [test_storage.py](../tests/unit/test_storage.py), [test_services.py](../tests/unit/test_services.py),
 [tests/ui/test_screens.py](../tests/ui/test_screens.py).
@@ -329,9 +376,11 @@ dụng theo **ngày giao kết**, và có dữ liệu có nhãn để đánh gi�
 **Đã làm:**
 
 1. **Điều luật nguyên văn**: script tải văn bản từ Cơ sở dữ liệu quốc gia về văn bản pháp luật
-   (Bộ Tư pháp) qua API công khai, tách từng điều, kiểm số hiệu và tiêu đề; được 15 điều của Luật
-   Thương mại 2005, Bộ luật Dân sự 2015, Bộ luật Lao động 2019. Mỗi điều có `source_url`,
-   `checked_on`, `note`. Script chỉ đọc JSON, không chạy gì từ dữ liệu tải về.
+   (Bộ Tư pháp) qua API công khai, tách từng điều, kiểm số hiệu và tiêu đề; được 24 điều trích lục
+   (Luật Thương mại 2005, Bộ luật Dân sự 2015, Bộ luật Lao động 2019, Luật Sở hữu trí tuệ) dùng cho
+   RAG. Mỗi điều có `source_url`, `checked_on`, `note`. Script chỉ đọc JSON, không chạy gì từ dữ liệu
+   tải về. Thêm **toàn văn 4 luật** (1.473 điều, `law_full.json`, dựng và đối chiếu bằng
+   `build_law_full.py`) để tra cứu trong màn hình "Điều luật" và công cụ `lookup_law`.
 2. **Hiệu lực theo thời gian**: đọc văn bản có chữ ký của Luật 27/2026/QH16 — Chương VII Luật Thương
    mại (gồm Điều 301, trần phạt 8%) bị bãi bỏ từ 01/01/2028; HĐ ký trước ngày đó vẫn áp dụng luật cũ.
    Từ đó thêm:
@@ -351,6 +400,18 @@ dụng theo **ngày giao kết**, và có dữ liệu có nhãn để đánh gi�
 4. **Bộ đánh giá** `tools/eval.py`: chạy đúng pipeline của ứng dụng với máy chủ thật hoặc giả, tính
    P/R/F1 theo nhóm và theo nguồn (luật cứng / mô hình), điều khoản thiếu, tỉ lệ trích dẫn kiểm chứng
    được, phân loại, chèn lệnh, hiệu lực theo ngày, độ trễ, lỗi JSON.
+5. **Dữ liệu v2** (`tools/make_dataset_v2.py` + `tools/clause_bank_v2.py`). Lý do: ở v1 mỗi loại
+   điều khoản chỉ có một câu an toàn và một câu rủi ro, nên phần lớn câu của tập val (và của
+   `data/eval`) đã có nguyên văn trong tập train — eval_loss và F1 khi đó **đo trí nhớ**, không đo khả
+   năng rà soát. v2 sửa bằng cách:
+   - lấy điều khoản nền từ mẫu hợp đồng công khai trên Cổng Pháp luật quốc gia (phapluat.gov.vn, mỗi
+     mẫu có `source_url`), bổ sung điều khoản ghép cho loại ít mẫu (NDA, lao động, mua bán);
+   - mỗi nhóm có nhiều cách viết câu rủi ro và câu an toàn "gần giống";
+   - chống rò rỉ: mẫu gần trùng gom vào cùng một tập; câu của val/eval **không bao giờ** có trong train
+     (`--check` kiểm lại trên tệp đã ghi).
+
+   Kết quả: `data/sft_v2` (2.270 train / 272 val) và `data/eval_v2` (30 HĐ, 115 rủi ro). Thêm
+   `data/eval_ip` (30 HĐ về sở hữu trí tuệ và bảo mật, 47 rủi ro).
 
 **Tệp mã và dữ liệu:**
 
@@ -360,13 +421,15 @@ dụng theo **ngày giao kết**, và có dữ liệu có nhãn để đánh gi�
 | [client/src/cr_client/assets/law_articles.json](../client/src/cr_client/assets/law_articles.json) | 24 điều luật trích lục nguyên văn, có nguồn và hiệu lực |
 | [tools/build_law_full.py](../tools/build_law_full.py) | Dựng và đối chiếu toàn văn 4 luật → `law_full.json` |
 | [client/src/cr_client/assets/law_full.json](../client/src/cr_client/assets/law_full.json) | Toàn văn 4 luật (1.473 điều, 2 MB) |
-| [client/src/cr_client/assets/playbooks.json](../client/src/cr_client/assets/playbooks.json) | 4 Playbook mặc định, 23 quy tắc |
+| [client/src/cr_client/assets/playbooks.json](../client/src/cr_client/assets/playbooks.json) | 5 Playbook mặc định, 35 quy tắc (`playbooks_v1.json`, `playbooks_v2.json`: bộ mặc định cũ, giữ để nâng cấp CSDL cũ) |
 | [client/src/cr_client/rules/sign_date.py](../client/src/cr_client/rules/sign_date.py) | Nhận diện ngày giao kết |
 | [client/src/cr_client/knowledge.py](../client/src/cr_client/knowledge.py) | `effective_to`, `in_force_on`, `law_date` |
-| [tools/make_dataset.py](../tools/make_dataset.py) | Sinh bộ đánh giá và dữ liệu SFT |
+| [tools/make_dataset.py](../tools/make_dataset.py) | Sinh bộ đánh giá và dữ liệu SFT v1 |
+| [tools/make_dataset_v2.py](../tools/make_dataset_v2.py), [tools/clause_bank_v2.py](../tools/clause_bank_v2.py) | Sinh dữ liệu SFT v2 và `data/eval_v2` từ mẫu công khai, chống rò rỉ giữa các tập |
 | [tools/eval.py](../tools/eval.py) | Đánh giá pipeline, xuất báo cáo JSON |
-| `data/eval/`, `data/sft/` | Dữ liệu đã sinh (có `manifest` ghi seed và `prompt_version`) |
-| [reports/baseline_qwen35_p3.json](../reports/baseline_qwen35_p3.json) | Kết quả nền của qwen3.5:9b trên 30 HĐ |
+| [tools/make_testcases.py](../tools/make_testcases.py), [tests/fixtures/testcases/](../tests/fixtures/testcases/) | 3 bộ hợp đồng kiểm thử dựng trên mẫu chính thức (Thông tư 05/2023/TT-BNV; khung Thông tư 44/2017/TT-BTC): bản sạch, bản cài 9–10 rủi ro, bản tình huống biên; nhãn cho `eval.py`, mô tả và kết quả mong đợi trong `README.md` của thư mục; [tests/unit/test_testcases.py](../tests/unit/test_testcases.py) kiểm luật cứng cho đúng kết quả mong đợi |
+| `data/eval/`, `data/eval_v2/`, `data/eval_ip/`, `data/sft/`, `data/sft_v2/` | Dữ liệu đã sinh (có `manifest` ghi seed và `prompt_version`; không đưa lên Git) |
+| [reports/](../reports/) | Kết quả từng lần đánh giá: mô hình nền `baseline_qwen35_p3.json`, v1 và v2 trên từng bộ |
 
 **Kiểm thử:** [test_law_validity.py](../tests/unit/test_law_validity.py),
 [test_dataset_tools.py](../tests/unit/test_dataset_tools.py).
@@ -380,7 +443,8 @@ tự kiểm chính bản đóng gói.
 
 **Đã làm:**
 
-1. **248 test** chia 4 tầng: `unit`, `ui` (pytest-qt, chạy offscreen), `integration` (HTTP thật tới
+1. **440 test** (unit 357, ui 47, integration 5, host 31; CI chạy 437, 3 test cần Word chạy tay,
+   1 test EFS thật bật bằng `CR_TEST_EFS=1`; độ phủ 96%) chia 4 tầng: `unit`, `ui` (pytest-qt, chạy offscreen), `integration` (HTTP thật tới
    máy chủ giả; Word thật, đánh dấu `-m word`), `host` (gateway). Test chặn mọi kết nối mạng không
    phải loopback trong lúc chạy cả đồ thị rà soát (`test_no_outbound_connection_during_review`), để
    chắc chắn không có dữ liệu rò ra ngoài.
@@ -389,7 +453,14 @@ tự kiểm chính bản đóng gói.
    chạy exe với `CR_SMOKE_TEST=1` (mở CSDL, chạy migration, mở hợp đồng mẫu; tệp không tồn tại phải
    trả mã 3) và ghi SHA-256 của exe. Nhờ bước tự kiểm này đã bắt được lỗi thật: PyInstaller bỏ sót
    tệp `.py` của migration Alembic.
-4. **CI**: job `package` chạy `build.ps1` sau khi job test đạt.
+   `build.ps1 -Installer` dựng thêm **trình cài đặt** bằng Inno Setup 6 (`packaging/installer.iss`):
+   cài cho riêng người dùng, không cần quyền quản trị, có lối tắt Start menu, gỡ cài đặt giữ thư mục
+   dữ liệu. Script tự kiểm luôn trình cài đặt: cài im lặng vào thư mục tạm → chạy tự kiểm exe đã cài
+   → gỡ → kiểm không còn tệp. Chưa ký số (cần chứng chỉ ký mã thương mại).
+4. **CI** trên GitHub Actions (windows-latest): job `test` (`uv sync --locked`, ruff, pytest có đo độ
+   phủ) rồi job `package` cài Inno Setup và chạy `build.ps1 -Installer`. Lần chạy đầu sau khi đẩy lên
+   [github.com/smiling201710/contract-reviewer](https://github.com/smiling201710/contract-reviewer)
+   (23/12/2026) đạt cả hai job.
 
 **Tệp mã:**
 
@@ -400,7 +471,8 @@ tự kiểm chính bản đóng gói.
 | [tests/fixtures/contracts/](../tests/fixtures/contracts/) | 3 hợp đồng mẫu + nhãn đánh số lấy từ Word |
 | [packaging/contract_reviewer.spec](../packaging/contract_reviewer.spec) | Cấu hình PyInstaller (kèm migration, assets, sqlite-vec) |
 | [packaging/launcher.py](../packaging/launcher.py) | Điểm vào của bản đóng gói |
-| [packaging/build.ps1](../packaging/build.ps1) | Build + tự kiểm + SHA-256 |
+| [packaging/build.ps1](../packaging/build.ps1) | Build + tự kiểm + SHA-256; `-Installer`: dựng và tự kiểm trình cài đặt |
+| [packaging/installer.iss](../packaging/installer.iss) | Kịch bản Inno Setup của trình cài đặt |
 | [.github/workflows/ci.yml](../.github/workflows/ci.yml) | Job `test` và `package` |
 
 Chưa làm: trình cài đặt (.msi / Inno Setup) và ký số exe.
@@ -430,7 +502,9 @@ container mạng đóng; chọn mô hình hợp với RTX 3060 12 GB; chuẩn b�
    kết nối, đúng → 200.
 4. **Docker mạng đóng**: Ollama chỉ nằm trong mạng `internal` (không có đường ra Internet), mô hình
    gắn chỉ đọc, gateway `read_only` + `cap_drop: ALL` + `no-new-privileges`, image ghim digest, cổng
-   mặc định chỉ mở trên 127.0.0.1.
+   mặc định chỉ mở trên 127.0.0.1. Gateway cũng chỉ nằm trong mạng internal; cổng được công bố qua
+   relay `edge` (`relay.py`) chỉ chuyển byte TLS. Token có hạn và xoay vòng, mTLS tùy chọn, script
+   `check_isolation.py` (xem [mục 9](#9-triển-khai-nhiều-máy-và-bảo-vệ-dữ-liệu)).
 5. **Chuẩn bị mô hình offline**: `prepare_models.py` tải từ registry chính thức của Ollama, kiểm
    SHA-256 từng blob, ghi đúng cấu trúc kho của Ollama để container dùng ngay không cần mạng.
 6. **Cài đặt máy host Windows**: `install_host_windows.ps1` (WSL 2 → Docker Desktop đặt ở ổ F, kiểm
@@ -446,7 +520,20 @@ container mạng đóng; chọn mô hình hợp với RTX 3060 12 GB; chuẩn b�
    câu trả lời. 2 epoch mất 7 giờ 18 phút. Ollama 0.40 bỏ `ADAPTER` nên LoRA được gộp vào trọng số
    gốc (`merge_lora.py`, từng shard) → GGUF bf16 → Q4_K_M → `ollama create`.
    Kết quả trên 30 HĐ: **F1 0,52 → 0,94**, phát hiện thừa 154 → 11, thời gian 34 s → 13,6 s/HĐ;
-   điều khoản thiếu 14/14 → 13/14 (xem bảng ở [modules.md](modules.md)).
+   điều khoản thiếu 14/14 → 13/14 (xem bảng ở [modules.md](modules.md)). Lưu ý: bộ `data/eval` trùng
+   khuôn câu với dữ liệu train v1, nên 0,94 chủ yếu đo trí nhớ (xem Module 6, mục 5).
+9. **Mô hình đang dùng: `ct-qwen35-9b-v2`** — huấn luyện lại trên `data/sft_v2`, 1 epoch = 142 bước,
+   ≈ 2 phút/bước; eval_loss 0,147 (cao hơn v1 vì tập val không còn chứa câu đã học). Xuất bằng
+   `export_stream.py`: gộp LoRA ngay khi đọc từng tensor, không phải ghi thư mục `merged` 18 GB.
+   `compose.v2.yaml` giới hạn RAM của container train. Trên `data/eval_v2`: **F1 0,51 (v1) → 0,80
+   (v2)**; `data/eval_ip` 0,94 → 1,00; bộ cũ 0,97. Đặt làm mặc định trong `host/docker/compose.yaml`; v1
+   vẫn trong Ollama (cách quay về ở README).
+10. **Giới hạn bộ nhớ máy chủ 16 GB**: `mem_limit` 5 GB cho Ollama, 512 MB cho gateway (quá mức thì
+    chỉ container đó khởi động lại); `LLAMA_ARG_CACHE_RAM=0` vì llama-server mặc định giữ tới 8 GB
+    prompt cũ trong RAM. Đo thực tế: 2 luồng, ngữ cảnh 8K dùng ≈ 6,2 GB VRAM, sinh ≈ 50 token/giây.
+11. **Kiểm cách ly mạng trên container đang chạy** (23/12/2026): Ollama chỉ ở mạng `backend`
+    (`internal: true`), `ollama pull` trong container báo không phân giải được `registry.ollama.ai`;
+    thư mục mô hình chỉ đọc; gateway `read_only`, `cap_drop: ALL`, cổng chỉ công bố trên 127.0.0.1.
 
 **Tệp mã** (thư mục [host/](../host/)):
 
@@ -455,22 +542,79 @@ container mạng đóng; chọn mô hình hợp với RTX 3060 12 GB; chuẩn b�
 | [src/cr_host/app.py](../host/src/cr_host/app.py) | Ứng dụng FastAPI, `Limiter`, xử lý lỗi, kiểm tool call |
 | [src/cr_host/prompts.py](../host/src/cr_host/prompts.py) | Template prompt theo task, `PROMPT_VERSION = "p3"`, JSON schema đầu ra |
 | [src/cr_host/ollama.py](../host/src/cr_host/ollama.py) | Client tối giản cho API Ollama |
-| [src/cr_host/auth.py](../host/src/cr_host/auth.py) | `TokenStore` (SHA-256, đọc lại khi tệp đổi) |
-| [src/cr_host/tokens.py](../host/src/cr_host/tokens.py) | CLI thêm / liệt kê / thu hồi token |
+| [src/cr_host/auth.py](../host/src/cr_host/auth.py) | `TokenStore` (SHA-256, hạn dùng, đọc lại khi tệp đổi) |
+| [src/cr_host/tokens.py](../host/src/cr_host/tokens.py) | CLI thêm / xoay vòng / liệt kê / thu hồi / dọn token hết hạn |
+| [src/cr_host/relay.py](../host/src/cr_host/relay.py) | Relay TCP ở cổng vào (container `edge`), không giải mã TLS |
 | [src/cr_host/config.py](../host/src/cr_host/config.py) | Cấu hình từ biến môi trường `CR_*` |
 | [src/cr_host/\_\_main\_\_.py](../host/src/cr_host/__main__.py) | Chạy gateway (có TLS thì mới cho nghe ngoài 127.0.0.1) |
 | [docker/compose.yaml](../host/docker/compose.yaml), [docker/Dockerfile](../host/docker/Dockerfile), [docker/requirements.txt](../host/docker/requirements.txt) | Ollama + gateway trong Docker mạng đóng |
-| [scripts/make_certs.sh](../host/scripts/make_certs.sh) | Tạo CA nội bộ và chứng chỉ máy chủ |
+| [scripts/make_certs.sh](../host/scripts/make_certs.sh) | Tạo CA nội bộ, chứng chỉ máy chủ; `client <mã máy>`: chứng chỉ máy khách cho mTLS |
+| [scripts/check_isolation.py](../host/scripts/check_isolation.py) | Kiểm 4 lớp cách ly trên container đang chạy (`docker inspect`) |
 | [scripts/prepare_models.py](../host/scripts/prepare_models.py) | Tải mô hình Ollama offline, kiểm SHA-256 |
 | [scripts/install_host_windows.ps1](../host/scripts/install_host_windows.ps1) | Cài WSL 2 + Docker Desktop, kiểm GPU |
 | [finetune/download_base.py](../host/finetune/download_base.py) | Tải trọng số gốc theo SHA commit (chỉ safetensors) |
 | [finetune/train_qlora.py](../host/finetune/train_qlora.py) | Huấn luyện QLoRA |
 | [finetune/merge_lora.py](../host/finetune/merge_lora.py) | Gộp LoRA vào trọng số gốc từng shard (RAM ~5 GB) |
 | [finetune/export_ollama.py](../host/finetune/export_ollama.py) | Gộp → GGUF bf16 → Modelfile (rồi `llama-quantize` Q4_K_M, `ollama create`) |
+| [finetune/export_stream.py](../host/finetune/export_stream.py) | Như trên nhưng gộp LoRA khi đọc từng tensor (không ghi `merged`); `--check` so với GGUF đã có |
+| [finetune/compose.v2.yaml](../host/finetune/compose.v2.yaml) | Ghi đè khi train v2: giới hạn RAM container, dùng script trong project |
 | [finetune/Dockerfile](../host/finetune/Dockerfile), [finetune/compose.yaml](../host/finetune/compose.yaml), [finetune/requirements.txt](../host/finetune/requirements.txt) | Môi trường huấn luyện |
 
 **Kiểm thử:** [tests/host/test_gateway.py](../tests/host/test_gateway.py) (token, schema, thử lại,
-hàng đợi, tool call lạ, log không chứa nội dung).
+hàng đợi, tool call lạ, log không chứa nội dung),
+[test_tokens_expiry.py](../tests/host/test_tokens_expiry.py) (hạn token, xoay vòng, header),
+[test_relay_mtls.py](../tests/host/test_relay_mtls.py) (relay; mTLS với chứng chỉ thật do openssl
+sinh, chạy uvicorn thật, cả khi đi qua relay); phía client
+[test_protect.py](../tests/unit/test_protect.py) (EFS; bản gọi EFS thật bật bằng `CR_TEST_EFS=1`).
+
+---
+
+## 9. Triển khai nhiều máy và bảo vệ dữ liệu
+
+**Ai giữ gì:** máy người dùng giữ tệp hợp đồng và CSDL `app.db` (lịch sử, Playbook, cache) — không
+bao giờ gửi đi, và có thể mã hóa bằng EFS (bảng dưới). Máy chủ GPU chỉ nhận từng điều khoản qua HTTPS, trả JSON, không lưu gì. Về kỹ thuật
+đó chỉ là một lời gọi HTTP tới IP của máy chủ, như trình duyệt mở một trang web.
+
+| Cách bố trí | Địa chỉ ứng dụng gọi | Cần làm thêm |
+|---|---|---|
+| Một máy (đang dùng khi phát triển) | `https://127.0.0.1:8443` | Không; dữ liệu không rời khỏi máy |
+| Nhiều máy trong LAN | `https://<IP LAN>:8443` | `make_certs.sh <IP LAN>` (CA giữ nguyên), `CR_PUBLISH=<IP LAN>` rồi `docker compose up -d --force-recreate edge gateway`, mở tường lửa 8443 cho mạng Private, mỗi máy một token + tệp `ca.crt` (bật mTLS thì thêm chứng chỉ máy khách) |
+| Máy chủ ở địa điểm khác | `https://<IP VPN>:8443` | Nối các văn phòng bằng VPN (site-to-site hoặc WireGuard/Tailscale); máy chủ chỉ nghe trên IP VPN, **không** mở cổng ra Internet. Không phải sửa mã |
+
+Không nên: mở thẳng cổng 8443 ra Internet (máy chủ lộ diện, chỉ còn token bảo vệ); thuê GPU cloud
+hay gọi API mô hình thương mại (hợp đồng rời khỏi doanh nghiệp — mã nguồn cố ý không có kết nối nào
+như vậy).
+
+**Các lớp bảo vệ dữ liệu** (đã có trong mã):
+
+| Lớp | Chống | Ở đâu |
+|---|---|---|
+| Mã hóa TLS | Nghe lén trên đường truyền | `host_client.py` từ chối HTTP với mọi địa chỉ ngoài localhost; gateway chạy bằng `server.crt` |
+| Xác thực máy chủ bằng CA nội bộ | Giả làm máy chủ để hứng hợp đồng (man-in-the-middle) | Client chỉ tin `ca.crt`, không bao giờ tắt kiểm tra chứng chỉ |
+| Token có hạn | Máy lạ dùng AI; token lộ dùng mãi | Host lưu SHA-256, so bằng `hmac.compare_digest`; mặc định hạn 180 ngày, `rotate` cho token mới và giữ token cũ thêm 7 ngày, `revoke` có hiệu lực ngay. Hết hạn → 401 kèm ngày hết hạn; app hiện hạn còn lại, cảnh báo khi ≤ 14 ngày (header `X-Token-Expires`, không đổi schema) |
+| mTLS (tùy chọn) | Token bị lộ | `CR_TLS_CLIENT_CA`: máy khách phải có thêm chứng chỉ do CA nội bộ ký (`make_certs.sh client <mã máy>`) |
+| Gateway không có đường ra | Mã gateway (hoặc thư viện) bị xâm nhập gửi điều khoản ra ngoài | Gateway chỉ ở hai mạng `internal`; relay `edge` (`relay.py`) là nơi duy nhất công bố cổng, chuyển nguyên byte TLS nên chỉ thấy bản mã |
+| Gửi tối thiểu | Lộ cả hợp đồng nếu host bị xâm nhập | Mỗi yêu cầu một điều khoản; log chỉ có request_id, máy, số token, độ trễ |
+| Mã hóa dữ liệu trên máy người dùng | Mất máy, tháo ổ đĩa, tài khoản Windows khác đọc | `storage/protect.py`: EFS cho cả thư mục dữ liệu (app.db, checkpoints.db, bản sao hợp đồng); bật trong Cài đặt, áp dụng ở lần mở sau |
+
+Vì sao EFS chứ không SQLCipher: bản sao hợp đồng (`documents/`) và `checkpoints.db` cũng nhạy cảm
+như `app.db`; SQLCipher chỉ mã hóa được một tệp SQLite, lại phải thay trình điều khiển SQLite (khó
+đi cùng sqlite-vec và aiosqlite). EFS mã hóa cả thư mục, tệp tạo sau tự kế thừa, khóa gắn với tài
+khoản Windows nên ứng dụng không phải giữ mật khẩu nào.
+
+**Đã thử trên máy thật (23/12/2026):** relay + gateway trong mạng internal: yêu cầu qua relay trả
+200, từ trong gateway không kết nối được 1.1.1.1 hay phân giải được `registry.ollama.ai`; mTLS: thiếu
+chứng chỉ hoặc chứng chỉ do CA khác ký đều bị từ chối, chạy qua relay vẫn được; EFS: `cipher /c`
+báo tệp mới tạo đã mã hóa, chỉ tài khoản đang dùng giải mã được.
+
+**Kiểm cách ly trên máy chủ đang chạy:** `uv run python host/scripts/check_isolation.py` đọc
+`docker inspect` và báo từng lớp (mô hình không có đường ra, chỉ edge công bố cổng, gateway không có
+đường ra, máy chủ có Internet không) kèm token chưa có hạn.
+
+**Còn lại:** lớp 4 (máy chủ không nối Internet khi xử lý hợp đồng thật) là việc vận hành, script
+chỉ báo; relay `edge` vẫn có đường ra (cần để Docker công bố cổng) nhưng không có khóa, token hay
+bản rõ; chưa có danh sách thu hồi chứng chỉ máy khách (thu hồi token là đủ cắt truy cập); máy
+Windows Home không có EFS, phải dùng BitLocker / Device Encryption.
 
 ---
 
@@ -483,6 +627,6 @@ hàng đợi, tool call lạ, log không chứa nội dung).
 | 3 Xử lý tài liệu | `client/src/cr_client/document_engine/`, `tools/make_fixtures.py` |
 | 4 AI Agent | `client/src/cr_client/ai_agent/`, `client/src/cr_client/rules/`, `knowledge.py` |
 | 5 Lưu trữ | `client/src/cr_client/storage/`, `client/src/cr_client/services/` |
-| 6 Nghiệp vụ & dữ liệu | `client/src/cr_client/assets/`, `tools/build_law_articles.py`, `tools/make_dataset.py`, `tools/eval.py`, `data/`, `reports/` |
+| 6 Nghiệp vụ & dữ liệu | `client/src/cr_client/assets/`, `tools/build_law_articles.py`, `tools/build_law_full.py`, `tools/make_dataset.py`, `tools/make_dataset_v2.py`, `tools/clause_bank_v2.py`, `tools/eval.py`, `data/`, `reports/` |
 | 7 Kiểm thử & đóng gói | `tests/`, `packaging/` |
-| 8 Máy chủ suy luận | `host/src/cr_host/`, `host/docker/`, `host/scripts/`, `host/finetune/` |
+| 8 Máy chủ suy luận | `host/src/cr_host/` (gồm `relay.py`), `host/docker/`, `host/scripts/` (gồm `check_isolation.py`), `host/finetune/` |

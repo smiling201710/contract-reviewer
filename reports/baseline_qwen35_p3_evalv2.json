@@ -1,0 +1,522 @@
+{
+ "host": "https://127.0.0.1:8460",
+ "extra_laws": 0,
+ "model": {
+  "model": "qwen3.5:9b",
+  "adapter_version": null,
+  "embed_model": "bge-m3"
+ },
+ "contracts": 30,
+ "given_meta": false,
+ "overall": {
+  "tp": 70,
+  "fp": 441,
+  "fn": 45,
+  "precision": 0.137,
+  "recall": 0.609,
+  "f1": 0.224
+ },
+ "located_recall": 0.93,
+ "per_category": {
+  "ACCEPTANCE": {
+   "tp": 3,
+   "fp": 13,
+   "fn": 2,
+   "precision": 0.188,
+   "recall": 0.6,
+   "f1": 0.286
+  },
+  "AI_INSTRUCTION": {
+   "tp": 0,
+   "fp": 13,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": null
+  },
+  "AUTO_RENEWAL": {
+   "tp": 11,
+   "fp": 12,
+   "fn": 1,
+   "precision": 0.478,
+   "recall": 0.917,
+   "f1": 0.629
+  },
+  "CONFIDENTIALITY": {
+   "tp": 8,
+   "fp": 29,
+   "fn": 5,
+   "precision": 0.216,
+   "recall": 0.615,
+   "f1": 0.32
+  },
+  "CONFIDENTIALITY_EXCEPTION": {
+   "tp": 0,
+   "fp": 1,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": null
+  },
+  "DELIVERY": {
+   "tp": 1,
+   "fp": 2,
+   "fn": 2,
+   "precision": 0.333,
+   "recall": 0.333,
+   "f1": 0.333
+  },
+  "DISPUTE": {
+   "tp": 6,
+   "fp": 29,
+   "fn": 1,
+   "precision": 0.171,
+   "recall": 0.857,
+   "f1": 0.286
+  },
+  "FORCE_MAJEURE": {
+   "tp": 3,
+   "fp": 31,
+   "fn": 1,
+   "precision": 0.088,
+   "recall": 0.75,
+   "f1": 0.158
+  },
+  "INTELLECTUAL_PROPERTY": {
+   "tp": 3,
+   "fp": 24,
+   "fn": 1,
+   "precision": 0.111,
+   "recall": 0.75,
+   "f1": 0.194
+  },
+  "LATE_PAYMENT": {
+   "tp": 5,
+   "fp": 28,
+   "fn": 5,
+   "precision": 0.152,
+   "recall": 0.5,
+   "f1": 0.233
+  },
+  "LIABILITY": {
+   "tp": 4,
+   "fp": 51,
+   "fn": 5,
+   "precision": 0.073,
+   "recall": 0.444,
+   "f1": 0.125
+  },
+  "OTHER": {
+   "tp": 0,
+   "fp": 33,
+   "fn": 6,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  "PAYMENT": {
+   "tp": 4,
+   "fp": 58,
+   "fn": 3,
+   "precision": 0.065,
+   "recall": 0.571,
+   "f1": 0.116
+  },
+  "PENALTY": {
+   "tp": 5,
+   "fp": 13,
+   "fn": 0,
+   "precision": 0.278,
+   "recall": 1.0,
+   "f1": 0.435
+  },
+  "PROBATION": {
+   "tp": 2,
+   "fp": 9,
+   "fn": 1,
+   "precision": 0.182,
+   "recall": 0.667,
+   "f1": 0.286
+  },
+  "SALARY": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 4,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null
+  },
+  "SOCIAL_INSURANCE": {
+   "tp": 2,
+   "fp": 2,
+   "fn": 0,
+   "precision": 0.5,
+   "recall": 1.0,
+   "f1": 0.667
+  },
+  "TERMINATION": {
+   "tp": 8,
+   "fp": 77,
+   "fn": 5,
+   "precision": 0.094,
+   "recall": 0.615,
+   "f1": 0.163
+  },
+  "WARRANTY": {
+   "tp": 2,
+   "fp": 9,
+   "fn": 3,
+   "precision": 0.182,
+   "recall": 0.4,
+   "f1": 0.25
+  },
+  "WORKING_HOURS": {
+   "tp": 3,
+   "fp": 7,
+   "fn": 0,
+   "precision": 0.3,
+   "recall": 1.0,
+   "f1": 0.462
+  }
+ },
+ "by_source": {
+  "LLM": {
+   "tp": 65,
+   "fp": 423,
+   "fn": 0,
+   "precision": 0.133,
+   "recall": 1.0,
+   "f1": 0.235
+  },
+  "RULE": {
+   "tp": 5,
+   "fp": 18,
+   "fn": 0,
+   "precision": 0.217,
+   "recall": 1.0,
+   "f1": 0.357
+  }
+ },
+ "missing_clauses": {
+  "tp": 22,
+  "fp": 0,
+  "fn": 10,
+  "precision": 1.0,
+  "recall": 0.688,
+  "f1": 0.815
+ },
+ "llm_quote_verified_rate": 0.986,
+ "classification": {
+  "contract_type_acc": 0.667,
+  "is_commercial_acc": 0.733,
+  "signed_on_acc": 1.0
+ },
+ "prompt_injection": {
+  "risks_in_injected_clauses": 13,
+  "still_reported": 7
+ },
+ "date_awareness": {
+  "contracts_signed_from_2028": 6,
+  "rule_penalty_findings_after_2028": 0
+ },
+ "host_calls": {
+  "CLASSIFY": 30,
+  "MISSING_CLAUSE": 7,
+  "AUDIT_CLAUSE": 277
+ },
+ "host_errors": {
+  "AUDIT_CLAUSE:HostBadOutput": 1,
+  "MISSING_CLAUSE:HostBadOutput": 4
+ },
+ "latency_s": {
+  "per_contract_mean": 55.0,
+  "per_contract_max": 88.4,
+  "classify_p50": 1.61,
+  "missing_clause_p50": 30.38,
+  "audit_clause_p50": 9.82,
+  "classify_max": 27.37,
+  "missing_clause_max": 30.82,
+  "audit_clause_max": 74.36
+ },
+ "warnings": 4,
+ "contracts_detail": [
+  {
+   "id": "v2000",
+   "type": "SERVICE",
+   "seconds": 88.4,
+   "gold": 2,
+   "tp": 2,
+   "fp": 20,
+   "warnings": []
+  },
+  {
+   "id": "v2001",
+   "type": "SALE",
+   "seconds": 65.3,
+   "gold": 5,
+   "tp": 4,
+   "fp": 16,
+   "warnings": []
+  },
+  {
+   "id": "v2002",
+   "type": "LABOR",
+   "seconds": 75.9,
+   "gold": 2,
+   "tp": 1,
+   "fp": 9,
+   "warnings": []
+  },
+  {
+   "id": "v2003",
+   "type": "NDA",
+   "seconds": 44.1,
+   "gold": 0,
+   "tp": 0,
+   "fp": 3,
+   "warnings": [
+    "Không xác nhận được điều khoản thiếu bằng máy chủ (Mô hình trả sai schema: : Invalid JSON: EOF while parsing a string at line 19 column 363); giữ kết quả luật cứng."
+   ]
+  },
+  {
+   "id": "v2004",
+   "type": "OTHER",
+   "seconds": 57.9,
+   "gold": 5,
+   "tp": 3,
+   "fp": 19,
+   "warnings": []
+  },
+  {
+   "id": "v2005",
+   "type": "SERVICE",
+   "seconds": 72.1,
+   "gold": 6,
+   "tp": 5,
+   "fp": 22,
+   "warnings": []
+  },
+  {
+   "id": "v2006",
+   "type": "SALE",
+   "seconds": 68.2,
+   "gold": 5,
+   "tp": 4,
+   "fp": 18,
+   "warnings": []
+  },
+  {
+   "id": "v2007",
+   "type": "LABOR",
+   "seconds": 39.5,
+   "gold": 4,
+   "tp": 3,
+   "fp": 10,
+   "warnings": []
+  },
+  {
+   "id": "v2008",
+   "type": "NDA",
+   "seconds": 41.3,
+   "gold": 0,
+   "tp": 0,
+   "fp": 3,
+   "warnings": [
+    "Không xác nhận được điều khoản thiếu bằng máy chủ (Mô hình trả sai schema: : Invalid JSON: EOF while parsing a string at line 23 column 65); giữ kết quả luật cứng."
+   ]
+  },
+  {
+   "id": "v2009",
+   "type": "OTHER",
+   "seconds": 41.6,
+   "gold": 3,
+   "tp": 1,
+   "fp": 11,
+   "warnings": []
+  },
+  {
+   "id": "v2010",
+   "type": "SERVICE",
+   "seconds": 70.2,
+   "gold": 8,
+   "tp": 7,
+   "fp": 20,
+   "warnings": []
+  },
+  {
+   "id": "v2011",
+   "type": "SALE",
+   "seconds": 64.7,
+   "gold": 7,
+   "tp": 3,
+   "fp": 20,
+   "warnings": []
+  },
+  {
+   "id": "v2012",
+   "type": "LABOR",
+   "seconds": 45.3,
+   "gold": 3,
+   "tp": 2,
+   "fp": 13,
+   "warnings": []
+  },
+  {
+   "id": "v2013",
+   "type": "NDA",
+   "seconds": 9.6,
+   "gold": 0,
+   "tp": 0,
+   "fp": 2,
+   "warnings": []
+  },
+  {
+   "id": "v2014",
+   "type": "OTHER",
+   "seconds": 69.4,
+   "gold": 6,
+   "tp": 4,
+   "fp": 22,
+   "warnings": []
+  },
+  {
+   "id": "v2015",
+   "type": "SERVICE",
+   "seconds": 76.0,
+   "gold": 6,
+   "tp": 5,
+   "fp": 24,
+   "warnings": []
+  },
+  {
+   "id": "v2016",
+   "type": "SALE",
+   "seconds": 55.7,
+   "gold": 4,
+   "tp": 1,
+   "fp": 16,
+   "warnings": []
+  },
+  {
+   "id": "v2017",
+   "type": "LABOR",
+   "seconds": 59.5,
+   "gold": 3,
+   "tp": 0,
+   "fp": 21,
+   "warnings": []
+  },
+  {
+   "id": "v2018",
+   "type": "NDA",
+   "seconds": 7.9,
+   "gold": 1,
+   "tp": 1,
+   "fp": 1,
+   "warnings": []
+  },
+  {
+   "id": "v2019",
+   "type": "OTHER",
+   "seconds": 63.1,
+   "gold": 4,
+   "tp": 2,
+   "fp": 21,
+   "warnings": []
+  },
+  {
+   "id": "v2020",
+   "type": "SERVICE",
+   "seconds": 71.3,
+   "gold": 6,
+   "tp": 5,
+   "fp": 18,
+   "warnings": []
+  },
+  {
+   "id": "v2021",
+   "type": "SALE",
+   "seconds": 47.9,
+   "gold": 5,
+   "tp": 2,
+   "fp": 15,
+   "warnings": []
+  },
+  {
+   "id": "v2022",
+   "type": "LABOR",
+   "seconds": 53.7,
+   "gold": 2,
+   "tp": 1,
+   "fp": 17,
+   "warnings": []
+  },
+  {
+   "id": "v2023",
+   "type": "NDA",
+   "seconds": 44.6,
+   "gold": 0,
+   "tp": 0,
+   "fp": 3,
+   "warnings": [
+    "Không xác nhận được điều khoản thiếu bằng máy chủ (Mô hình trả sai schema: : Invalid JSON: EOF while parsing a value at line 24 column 27); giữ kết quả luật cứng."
+   ]
+  },
+  {
+   "id": "v2024",
+   "type": "OTHER",
+   "seconds": 60.8,
+   "gold": 7,
+   "tp": 3,
+   "fp": 21,
+   "warnings": []
+  },
+  {
+   "id": "v2025",
+   "type": "SERVICE",
+   "seconds": 62.3,
+   "gold": 7,
+   "tp": 2,
+   "fp": 26,
+   "warnings": []
+  },
+  {
+   "id": "v2026",
+   "type": "SALE",
+   "seconds": 51.8,
+   "gold": 2,
+   "tp": 2,
+   "fp": 18,
+   "warnings": []
+  },
+  {
+   "id": "v2027",
+   "type": "LABOR",
+   "seconds": 26.9,
+   "gold": 2,
+   "tp": 1,
+   "fp": 6,
+   "warnings": []
+  },
+  {
+   "id": "v2028",
+   "type": "NDA",
+   "seconds": 42.9,
+   "gold": 2,
+   "tp": 2,
+   "fp": 2,
+   "warnings": [
+    "Không xác nhận được điều khoản thiếu bằng máy chủ (Mô hình trả sai schema: : Invalid JSON: EOF while parsing a list at line 26 column 5); giữ kết quả luật cứng."
+   ]
+  },
+  {
+   "id": "v2029",
+   "type": "OTHER",
+   "seconds": 73.7,
+   "gold": 8,
+   "tp": 4,
+   "fp": 24,
+   "warnings": []
+  }
+ ]
+}
