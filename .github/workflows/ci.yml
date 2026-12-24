@@ -63,6 +63,11 @@ jobs:
           version: "0.13.13"
           enable-cache: true
 
-      - name: Build và tự kiểm
+      # Inno Setup 6 (jrsoftware.org) qua Chocolatey: gói kiểm checksum của bộ cài gốc
+      - name: Cài Inno Setup
         shell: pwsh
-        run: ./packaging/build.ps1
+        run: choco install innosetup -y --no-progress
+
+      - name: Build, dựng trình cài đặt và tự kiểm (cài im lặng, chạy, gỡ)
+        shell: pwsh
+        run: ./packaging/build.ps1 -Installer
