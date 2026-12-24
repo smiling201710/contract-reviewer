@@ -58,7 +58,7 @@
           "severity_default": "MEDIUM",
           "legal_basis": "Điều 428 Bộ luật Dân sự 2015",
           "check_type": "RULE",
-          "params": {"check": "keywords", "patterns": ["đơn phương chấm dứt hợp đồng(?: mà không cần báo trước)?", "chấm dứt hợp đồng(?: này)? (?:bất cứ|bất kỳ) (?:lúc|khi) nào(?: mà không cần [^.;,\\n]{1,40})?"], "unless_all": ["(?:mỗi bên|các bên|hai bên|một trong hai bên|bất kỳ bên nào|bên nào)[^.;\\n]{0,80}chấm dứt", "^(?!.*(?:không (?:cần|phải)|mà không)[^.;\\n]{0,20}(?:báo trước|thông báo)).*(?:báo trước|thông báo[^.;\\n]{0,60}trước)"], "exclude_types": ["LABOR"]}
+          "params": {"check": "keywords", "patterns": ["đơn phương chấm dứt hợp đồng(?!(?: này)? trái (?:quy định|pháp luật))(?: mà không cần báo trước)?", "chấm dứt hợp đồng(?: này)? (?:bất cứ|bất kỳ) (?:lúc|khi) nào(?: mà không cần [^.;,\\n]{1,40})?"], "unless_all": ["(?:mỗi bên|các bên|hai bên|một trong hai bên|bất kỳ bên nào|bên nào)[^.;\\n]{0,80}chấm dứt", "^(?!.*(?:không (?:cần|phải)|mà không)[^.;\\n]{0,20}(?:báo trước|thông báo)).*(?:báo trước|thông báo[^.;\\n]{0,60}trước)"], "exclude_types": ["LABOR"]}
         },
         {
           "category": "LIABILITY",
@@ -292,7 +292,7 @@
           "severity_default": "MEDIUM",
           "legal_basis": "Điều 36 Bộ luật Lao động 2019",
           "check_type": "RULE",
-          "params": {"check": "keywords", "patterns": ["đơn phương chấm dứt hợp đồng(?: lao động)?(?: mà không cần báo trước)?", "chấm dứt hợp đồng(?: lao động)?(?: này)? (?:bất cứ|bất kỳ) (?:lúc|khi) nào(?: mà không cần [^.;,\\n]{1,40})?"], "unless_all": ["(?:theo|quy định tại|quy định của)[^.;\\n]{0,40}(?:Bộ luật Lao động|pháp luật)", "^(?!.*(?:không (?:cần|phải)|mà không)[^.;\\n]{0,20}(?:báo trước|thông báo)).*(?:báo trước|thông báo[^.;\\n]{0,60}trước)"]}
+          "params": {"check": "keywords", "patterns": ["đơn phương chấm dứt hợp đồng(?!(?: lao động)?(?: này)? trái (?:quy định|pháp luật))(?: lao động)?(?: mà không cần báo trước)?", "chấm dứt hợp đồng(?: lao động)?(?: này)? (?:bất cứ|bất kỳ) (?:lúc|khi) nào(?: mà không cần [^.;,\\n]{1,40})?"], "unless_all": ["(?:theo|quy định tại|quy định của)[^.;\\n]{0,40}(?:Bộ luật Lao động|pháp luật)", "^(?!.*(?:không (?:cần|phải)|mà không)[^.;\\n]{0,20}(?:báo trước|thông báo)).*(?:báo trước|thông báo[^.;\\n]{0,60}trước)"]}
         }
       ]
     },
